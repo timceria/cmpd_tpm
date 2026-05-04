@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CM & PdM Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/themes.css">
+</head>
+<body>
+<div class="app" style="display:none">
+
+  <!-- ══ SIDEBAR ══════════════════════════════════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-header">
+      <div class="sb-logo"><img src="assets/Logo Perusahaan.png" alt="Logo Perusahaan" style="width:100%;height:100%;object-fit:contain;border-radius:6px;background:#fff;padding:2px"></div>
+      <div class="sb-brand">
+        <div class="sb-brand-title">CM &amp; PdM Monitor</div>
+        <div class="sb-brand-sub">Motor Induksi</div>
+      </div>
+      <button class="sb-collapse-btn" id="btn-collapse" onclick="toggleSidebar()" title="Toggle sidebar">
+        &#9664;
+      </button>
+    </div>
+
+    <div class="sb-dept" id="sb-dept">
+      <div class="sb-dept-trigger" onclick="toggleDeptMenu()">
+        <span class="sb-dept-badge" id="dept-badge-text">—</span>
+        <span class="sb-dept-name"  id="dept-name-text">Pilih Departemen</span>
+        <span class="sb-dept-chevron" id="dept-arrow">&#9660;</span>
+      </div>
+      <div class="sb-dept-dropdown" id="dept-menu" style="display:none"></div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-section">Utama</div>
+      <div class="sb-item active" data-page="dashboard" data-label="Dashboard" onclick="navigate('dashboard')">
+        <span class="sb-icon">&#9783;</span><span class="sb-label">Dashboard</span>
+      </div>
+      <div class="sb-item" data-page="motors" data-label="Data Motor" onclick="navigate('motors')">
+        <span class="sb-icon">&#9881;</span><span class="sb-label">Data Motor</span>
+      </div>
+      <div class="sb-item" data-page="winding" data-label="Material Winding" onclick="navigate('winding')">
+        <span class="sb-icon">&#10710;</span><span class="sb-label">Material Winding</span>
+      </div>
+      <div class="sb-item" data-page="jam_ops" data-label="Jam Operasional" onclick="navigate('jam_ops')">
+        <span class="sb-icon">&#9200;</span><span class="sb-label">Jam Operasional</span>
+        <span class="sb-badge" id="nav-badge-nyala" style="display:none">0</span>
+      </div>
+
+      <div class="sb-section">Analisis</div>
+      <div class="sb-item" data-page="rekap_area" data-label="Rekap per Area" onclick="navigate('rekap_area')">
+        <span class="sb-icon">&#127981;</span><span class="sb-label">Rekap per Area</span>
+      </div>
+      <div class="sb-item" data-page="rekap_kerusakan" data-label="Rekap Kerusakan" onclick="navigate('rekap_kerusakan')">
+        <span class="sb-icon">&#9888;</span><span class="sb-label">Rekap per Kerusakan</span>
+      </div>
+      <div class="sb-item" data-page="action_plan" data-label="Action Plan PdM" onclick="navigate('action_plan')">
+        <span class="sb-icon">&#128203;</span><span class="sb-label">Action Plan PdM</span>
+      </div>
+
+      <div class="sb-item" data-page="tpm" data-label="TPM Monitor" onclick="navigate('tpm')">
+        <span class="sb-icon">🔩</span><span class="sb-label">TPM Monitor</span>
+      </div>
+
+      <div class="sb-section">Sistem</div>
+      <div class="sb-item" data-page="settings" data-label="Pengaturan" onclick="navigate('settings')">
+        <span class="sb-icon">&#9881;</span><span class="sb-label">Pengaturan</span>
+      </div>
+      <div class="sb-item" data-page="users" data-label="Manajemen User" id="nav-users" style="display:none" onclick="navigate('users')">
+        <span class="sb-icon">&#128101;</span><span class="sb-label">Manajemen User</span>
+      </div>
+      <div class="sb-item" data-page="log" data-label="Log Aktivitas" onclick="navigate('log')">
+        <span class="sb-icon">&#128337;</span><span class="sb-label">Log Aktivitas</span>
+      </div>
+    </nav>
+
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-avatar" id="user-avatar">S</div>
+        <div class="sb-user-info">
+          <div class="sb-user-name" id="user-name-sidebar">—</div>
+          <div class="sb-user-role" id="user-role-sidebar">—</div>
+        </div>
+      </div>
+      <div class="sb-footer-actions">
+        <label class="sb-footer-btn dark-mode-toggle" title="Light / Dark">
+          <label class="toggle-switch">
+            <input type="checkbox" id="theme-toggle-cb" onchange="toggleTheme(this.checked)">
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+          <span>Dark</span>
+        </label>
+        <button class="sb-footer-btn" onclick="doLogout()" title="Logout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Keluar</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+  <div class="sb-overlay" id="sb-overlay" onclick="closeSidebarMobile()"></div>
+
+  <!-- ══ MAIN ═════════════════════════════════════════════ -->
+  <div class="main">
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <button class="topbar-hamburger" id="btn-hamburger" onclick="toggleSidebarMobile()" title="Menu">☰</button>
+      <div class="topbar-title" id="topbar-title">Dashboard Ringkasan</div>
+      <div class="topbar-dept-badge" id="topbar-dept">—</div>
+      <div class="topbar-search">
+        <span>🔍</span>
+        <input type="text" id="filter-search" placeholder="Cari ID motor / tipe...">
+      </div>
+      <button class="btn btn-primary" onclick="openModal()">➕ Tambah Motor</button>
+      <button class="btn btn-ghost" onclick="exportCSV()">⬇️ Export CSV</button>
+    </header>
+
+    <!-- ─── PAGE: DASHBOARD ─────────────────────────────── -->
+    <div id="page-dashboard" class="page active">
+
+      <!-- KPI Row 1 -->
+      <div class="kpi-grid">
+        <div class="kpi-card blue">
+          <div class="kpi-label">Total Motor</div>
+          <div class="kpi-value" id="kpi-total">—</div>
+          <div class="kpi-sub" id="kpi-kw">—</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Total Kasus Kerusakan</div>
+          <div class="kpi-value" id="kpi-kasus">—</div>
+          <div class="kpi-sub">Motor tidak Normal</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">Total Biaya CM / tahun</div>
+          <div class="kpi-value" id="kpi-cm">—</div>
+          <div class="kpi-sub">Corrective (reaktif)</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Total Biaya PdM / tahun</div>
+          <div class="kpi-value" id="kpi-pdm">—</div>
+          <div class="kpi-sub">Predictive (proaktif)</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-label">Total Saving</div>
+          <div class="kpi-value" id="kpi-saving">—</div>
+          <div class="kpi-sub" id="kpi-pct">—</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📊 CM vs PdM per Area (Rp juta)</div>
+            <div style="display:flex;gap:8px;font-size:12px">
+              <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;background:#C0392B;border-radius:2px;display:inline-block"></span>CM</span>
+              <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;background:#1E8449;border-radius:2px;display:inline-block"></span>PdM</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap" style="height:260px">
+              <canvas id="chart-area"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🥧 Distribusi Jenis Kerusakan</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap" style="height:260px">
+              <canvas id="chart-ket"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Rekap -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🏭 Rekap Cepat per Area</div>
+          <button class="btn btn-ghost btn-sm" onclick="navigate('rekap_area')">Lihat Lengkap →</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Area</th><th class="text-center">Kasus</th>
+                <th class="text-right">CM Total</th><th class="text-right">PdM Total</th>
+                <th class="text-right">Saving</th><th>Efisiensi</th>
+              </tr></thead>
+              <tbody id="rekap-area-tbody-dash">
+                <tr><td colspan="6" class="text-center" style="padding:24px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PAGE: DATA MOTOR ─────────────────────────────── -->
+    <div id="page-motors" class="page">
+      <div class="filter-bar">
+        <select id="filter-area" class="form-control" style="min-width:180px">
+          <option value="">Semua Area</option>
+        </select>
+        <select id="filter-ket" class="form-control" style="min-width:160px">
+          <option value="">Semua Kerusakan</option>
+        </select>
+        <span style="margin-left:auto;font-size:13px;color:var(--text-2);align-self:center" id="motor-count">—</span>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔧 Daftar Motor Induksi</div>
+          <button class="btn btn-primary btn-sm" onclick="openModal()">➕ Tambah</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap" style="max-height:580px;overflow-y:auto">
+            <table>
+              <thead><tr>
+                <th>ID Motor</th><th>Area</th><th>Tipe Mesin</th>
+                <th class="text-right">Daya</th><th>Kondisi</th>
+                <th class="text-right">CM Total</th><th class="text-right">PdM Total</th>
+                <th class="text-right">Saving</th><th>Aksi</th>
+              </tr></thead>
+              <tbody id="motor-tbody">
+                <tr><td colspan="9" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PAGE: MATERIAL WINDING ─────────────────────────── -->
+    <div id="page-winding" class="page">
+
+      <!-- KPI row -->
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+        <div class="kpi-card blue">
+          <div class="kpi-label">Total Job</div>
+          <div class="kpi-value" id="w-kpi-total">—</div>
+          <div class="kpi-sub">semua status</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Sedang Proses</div>
+          <div class="kpi-value" id="w-kpi-proses">—</div>
+          <div class="kpi-sub">on progress</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Selesai</div>
+          <div class="kpi-value" id="w-kpi-selesai">—</div>
+          <div class="kpi-sub">completed</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-label">Total Nilai</div>
+          <div class="kpi-value" id="w-kpi-nilai">—</div>
+          <div class="kpi-sub">semua job</div>
+        </div>
+      </div>
+
+      <!-- Filter + action bar -->
+      <div class="filter-bar" style="margin-bottom:14px">
+        <select id="w-filter-status" class="form-control" style="width:160px" onchange="loadWinding()">
+          <option value="">Semua Status</option>
+          <option value="Draft">Draft</option>
+          <option value="Proses">Proses</option>
+          <option value="Selesai">Selesai</option>
+          <option value="Batal">Batal</option>
+        </select>
+        <input type="text" id="w-filter-search" class="form-control" style="width:220px"
+               placeholder="Cari no.job / motor / teknisi..." oninput="debounceWinding()">
+        <button class="btn btn-primary" style="margin-left:auto" onclick="openWindingModal()">➕ Job Baru</button>
+        <button class="btn btn-ghost" onclick="loadWinding()">🔄 Refresh</button>
+      </div>
+
+      <!-- Tabel job list -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🧵 Daftar Pekerjaan Winding Motor</div>
+          <span id="w-count" style="font-size:12px;color:var(--text-2)">—</span>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>No. Job</th><th>Motor</th><th>Tgl Masuk</th>
+                <th>Teknisi</th><th class="text-center">Jml Material</th>
+                <th class="text-right">Total Biaya</th><th>Status</th><th>Aksi</th>
+              </tr></thead>
+              <tbody id="winding-tbody">
+                <tr><td colspan="8" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PAGE: JAM OPERASIONAL MESIN ───────────────────── -->
+    <div id="page-jam_ops" class="page">
+
+      <!-- KPI row -->
+      <div class="kpi-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:16px">
+        <div class="kpi-card blue">
+          <div class="kpi-label">Total Motor Monitor</div>
+          <div class="kpi-value" id="jo-kpi-total">—</div>
+          <div class="kpi-sub">semua area</div>
+        </div>
+        <div class="kpi-card green" style="border-top-color:#27AE60">
+          <div class="kpi-label">Sedang Nyala</div>
+          <div class="kpi-value" id="jo-kpi-nyala" style="color:#27AE60">—</div>
+          <div class="kpi-sub">status aktif sekarang</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">On Schedule / Over</div>
+          <div class="kpi-value" id="jo-kpi-onsch">—</div>
+          <div class="kpi-sub">mencapai target</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">Under Target</div>
+          <div class="kpi-value" id="jo-kpi-under">—</div>
+          <div class="kpi-sub">kurang dari target</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">Rata-rata Jam Ops</div>
+          <div class="kpi-value" id="jo-kpi-avg">—</div>
+          <div class="kpi-sub">jam per motor</div>
+        </div>
+      </div>
+
+      <!-- Filter + action bar -->
+      <div class="filter-bar" style="margin-bottom:14px">
+        <select id="jo-filter-area" class="form-control" style="width:200px" onchange="loadJamOps();loadJamAreaRekap()">
+          <option value="">Semua Area</option>
+        </select>
+        <select id="jo-filter-ket" class="form-control" style="width:160px" onchange="loadJamOps();loadJamAreaRekap()">
+          <option value="">Semua Status</option>
+          <option value="Over Target">Over Target</option>
+          <option value="On Schedule">On Schedule</option>
+          <option value="Under Target">Under Target</option>
+        </select>
+        <input type="text" id="jo-filter-search" class="form-control" style="width:200px"
+               placeholder="Cari ID motor / area..." oninput="debounceJamOps()">
+        <button class="btn btn-primary" style="margin-left:auto" onclick="openJamManualModal()">➕ Input Manual</button>
+        <button class="btn btn-ghost" onclick="loadJamOps()">🔄 Refresh</button>
+        <button class="btn btn-ghost" onclick="exportJamOpsCSV()">⬇️ Export CSV</button>
+        <span id="jo-last-update" style="font-size:11px;color:var(--text-2);align-self:center"></span>
+      </div>
+
+      <!-- Info banner Node-RED -->
+      <div class="info-banner" style="margin-bottom:14px">
+        🔌 Data otomatis dikirim dari <strong>Node-RED</strong> via endpoint:
+        <code style="background:#D6EAF8;padding:2px 6px;border-radius:4px">POST api/jam_operasional.php?action=nodered</code>
+        &nbsp;|&nbsp; Auto-refresh setiap <strong>30 detik</strong>
+        <span id="jo-nodered-status" style="margin-left:8px"></span>
+      </div>
+
+      <!-- Tabel utama -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⏱️ Monitoring Jam Operasional Motor</div>
+          <span id="jo-count" style="font-size:12px;color:var(--text-2)">—</span>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Status</th>
+                <th>ID Motor</th>
+                <th>Area</th>
+                <th>Tipe Mesin</th>
+                <th class="text-right">Operasional (jam)</th>
+                <th class="text-right">Ref</th>
+                <th class="text-right">Sch (jam)</th>
+                <th class="text-right">Deviasi</th>
+                <th>Ket</th>
+                <th>Last Update</th>
+                <th>Aksi</th>
+              </tr></thead>
+              <tbody id="jam-ops-tbody">
+                <tr><td colspan="10" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rekap per area -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">
+          <div class="card-title">🏭 Rekap Jam Operasional per Area</div>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Area</th>
+                <th class="text-center">Total Motor</th>
+                <th class="text-center">Sedang Nyala</th>
+                <th class="text-right">Avg Jam Ops</th>
+                <th class="text-right">Avg Target</th>
+                <th class="text-right">Avg Deviasi</th>
+                <th class="text-center">Over</th>
+                <th class="text-center">On Sch</th>
+                <th class="text-center">Under</th>
+              </tr></thead>
+              <tbody id="jam-area-tbody">
+                <tr><td colspan="9" class="text-center" style="padding:20px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ─── PAGE: REKAP PER AREA ─────────────────────────── -->
+    <div id="page-rekap_area" class="page">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🏭 Rekap Biaya per Area</div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-ghost btn-sm" onclick="loadRekapArea()">🔄 Refresh</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportRekapAreaCSV()">⬇️ Export CSV</button>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Area</th>
+                <th class="text-center">Kasus</th>
+                <th class="text-right">Total kW</th>
+                <th class="text-right">CM Total Cost</th>
+                <th class="text-right">PdM Total Cost</th>
+                <th class="text-right">Saving (Rp)</th>
+                <th>Efisiensi</th>
+              </tr></thead>
+              <tbody id="rekap-area-tbody">
+                <tr><td colspan="7" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PAGE: REKAP PER KERUSAKAN ───────────────────── -->
+    <div id="page-rekap_kerusakan" class="page">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⚠️ Rekap per Jenis Kerusakan</div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-ghost btn-sm" onclick="loadRekapKerusakan()">🔄 Refresh</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportRekapKerusakanCSV()">⬇️ Export CSV</button>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th rowspan="2">Kerusakan</th>
+                  <th rowspan="2" class="text-center">Kasus</th>
+                  <th colspan="4" class="text-center" style="color:var(--cm);background:var(--cm-lt)">Corrective Maintenance (CM)</th>
+                  <th colspan="4" class="text-center" style="color:var(--pdm);background:var(--pdm-lt)">Predictive Maintenance (PdM)</th>
+                  <th rowspan="2" class="text-right">Saving</th>
+                  <th rowspan="2" class="text-right">%</th>
+                </tr>
+                <tr>
+                  <th class="text-right" style="color:var(--cm);background:var(--cm-lt)">Perbaikan</th>
+                  <th class="text-right" style="color:var(--cm);background:var(--cm-lt)">Downtime</th>
+                  <th class="text-right" style="color:var(--cm);background:var(--cm-lt)">Energy Loss</th>
+                  <th class="text-right" style="color:var(--cm);background:var(--cm-lt)">Total</th>
+                  <th class="text-right" style="color:var(--pdm);background:var(--pdm-lt)">Intervensi</th>
+                  <th class="text-right" style="color:var(--pdm);background:var(--pdm-lt)">Downtime</th>
+                  <th class="text-right" style="color:var(--pdm);background:var(--pdm-lt)">Energy Loss</th>
+                  <th class="text-right" style="color:var(--pdm);background:var(--pdm-lt)">Total</th>
+                </tr>
+              </thead>
+              <tbody id="rekap-ket-tbody">
+                <tr><td colspan="12" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PAGE: ACTION PLAN ────────────────────────────── -->
+    <div id="page-action_plan" class="page">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📋 Action Plan Predictive Maintenance</div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span class="badge pri-critical">CRITICAL</span>
+            <span class="badge pri-high">HIGH</span>
+            <span class="badge pri-medium">MEDIUM</span>
+            <button class="btn btn-ghost btn-sm" onclick="loadActionPlan()">🔄 Refresh</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportActionPlanCSV()">⬇️ Export CSV</button>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>ID Motor</th><th>Area</th><th>Kerusakan</th>
+                <th>Tindakan PdM</th><th>Tools/Sensor</th>
+                <th>Frekuensi</th><th>Prioritas</th>
+                <th class="text-right">Saving</th>
+              </tr></thead>
+              <tbody id="action-tbody">
+                <tr><td colspan="8" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PAGE: SETTINGS ──────────────────────────────── -->
+    <div id="page-settings" class="page">
+
+      <!-- ── TABS ── -->
+      <div class="settings-tabs">
+        <button class="stab active" data-tab="area"      onclick="switchTab('area')">🏭 Area</button>
+        <button class="stab"        data-tab="tipe"      onclick="switchTab('tipe')">🔩 Tipe Mesin</button>
+        <button class="stab"        data-tab="kerusakan" onclick="switchTab('kerusakan')">⚠️ Jenis Kerusakan &amp; Biaya</button>
+        <button class="stab"        data-tab="material"  onclick="switchTab('material')">🧵 Material Winding</button>
+      </div>
+
+      <!-- ── TAB: AREA ── -->
+      <div id="stab-area" class="stab-panel active">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🏭 Manajemen Area</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span id="area-dept-label" style="font-size:11px;padding:2px 8px;border-radius:99px;background:var(--accent-lt);color:var(--accent);font-weight:600"></span>
+              <button class="btn btn-primary btn-sm" onclick="openAreaModal()">➕ Tambah Area</button>
+            </div>
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Nama Area</th><th>Kategori</th>
+                  <th class="text-center">Jumlah Motor</th><th>Aksi</th>
+                </tr></thead>
+                <tbody id="area-tbody">
+                  <tr><td colspan="4" class="text-center" style="padding:28px"><span class="spinner"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB: TIPE MESIN ── -->
+      <div id="stab-tipe" class="stab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔩 Manajemen Tipe Mesin</div>
+            <button class="btn btn-primary btn-sm" onclick="openTipeModal()">➕ Tambah Tipe Mesin</button>
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Nama Tipe Mesin</th>
+                  <th class="text-center">Jumlah Motor</th><th>Aksi</th>
+                </tr></thead>
+                <tbody id="tipe-tbody">
+                  <tr><td colspan="3" class="text-center" style="padding:28px"><span class="spinner"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB: KERUSAKAN ── -->
+      <div id="stab-kerusakan" class="stab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">⚠️ Jenis Kerusakan &amp; Biaya CM/PdM</div>
+            <button class="btn btn-primary btn-sm" onclick="openKerusakanModal()">➕ Tambah Jenis Kerusakan</button>
+          </div>
+          <div class="info-banner">
+            💡 Setelah mengubah biaya kerusakan, semua motor yang menggunakan jenis kerusakan tersebut akan dihitung ulang secara otomatis.
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nama</th>
+                    <th class="text-right">Loss (%)</th>
+                    <th class="text-right">DT CM (jam)</th>
+                    <th class="text-right">DT PdM (jam)</th>
+                    <th class="text-right">CM Base (Rp)</th>
+                    <th class="text-right">CM /kW (Rp)</th>
+                    <th class="text-right">PdM Base (Rp)</th>
+                    <th class="text-right">PdM /kW (Rp)</th>
+                    <th>Prioritas</th>
+                    <th class="text-center">Motor</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="kerusakan-tbody">
+                  <tr><td colspan="11" class="text-center" style="padding:28px"><span class="spinner"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- ── TAB: MATERIAL WINDING ── -->
+      <div id="stab-material" class="stab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🧵 Master Material Winding</div>
+            <button class="btn btn-primary btn-sm" onclick="openMaterialModal()">➕ Tambah Material</button>
+          </div>
+          <div class="info-banner">
+            💡 Harga yang disimpan di sini akan otomatis muncul sebagai harga default saat membuat job winding baru. Harga tetap bisa diedit per-job.
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Nama Material</th><th>Satuan</th>
+                  <th class="text-right">Harga/Satuan (Rp)</th>
+                  <th>Keterangan</th><th class="text-center">Status</th>
+                  <th class="text-center">Urutan</th><th>Aksi</th>
+                </tr></thead>
+                <tbody id="material-tbody">
+                  <tr><td colspan="7" class="text-center" style="padding:28px"><span class="spinner"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ─── PAGE: TPM MONITOR ──────────────────────────────── -->
+    <div id="page-tpm" class="page">
+
+      <!-- TPM KPI Row -->
+      <div class="tpm-kpi-grid">
+        <div class="kpi-card blue">
+          <div class="kpi-label">Identifikasi Sarana</div>
+          <div class="kpi-value" id="tpm-kpi-id">—</div>
+          <div class="kpi-sub">Sub Mesin</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Perawatan Berkala</div>
+          <div class="kpi-value" id="tpm-kpi-pw">—</div>
+          <div class="kpi-sub">Skedul aktif</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Pengecekan Rutin</div>
+          <div class="kpi-value" id="tpm-kpi-rt">—</div>
+          <div class="kpi-sub">Item rutin</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-label">Pengecekan Berkala</div>
+          <div class="kpi-value" id="tpm-kpi-bk">—</div>
+          <div class="kpi-sub">Item berkala</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">History Card</div>
+          <div class="kpi-value" id="tpm-kpi-hc">—</div>
+          <div class="kpi-sub">Total rekaman</div>
+        </div>
+      </div>
+
+      <!-- TPM Tabs -->
+      <div class="tpm-tabs">
+        <button class="tpm-tab active" onclick="switchTpmTab('identifikasi')">🏷️ Identifikasi Sarana</button>
+        <button class="tpm-tab" onclick="switchTpmTab('perawatan')">🗓️ Skedul Perawatan Berkala</button>
+        <button class="tpm-tab" onclick="switchTpmTab('rutin')">✅ Pengecekan Rutin</button>
+        <button class="tpm-tab" onclick="switchTpmTab('berkala')">📅 Pengecekan Berkala</button>
+        <button class="tpm-tab" onclick="switchTpmTab('history')">📋 History Card</button>
+      </div>
+
+      <!-- ── TAB 1: IDENTIFIKASI ─────────────────────────── -->
+      <div id="tpm-identifikasi" class="tpm-section active">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🏷️ Identifikasi dan Petunjuk Sarana TPM</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <input type="text" id="tpm-id-search" class="form-control" style="width:220px" placeholder="Cari sub mesin..." oninput="loadTpmIdentifikasi()">
+              <button class="btn btn-primary btn-sm" onclick="openTpmIdModal()">➕ Tambah</button>
+              <button class="btn btn-ghost btn-sm" onclick="exportTpmIdCSV()">⬇️ CSV</button>
+              <button class="btn btn-ghost btn-sm" onclick="printTpmId()">🖨️ Cetak</button>
+              <button class="btn btn-ghost btn-sm" onclick="loadTpmIdentifikasi()">🔄</button>
+            </div>
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th style="width:40px">No</th>
+                  <th>Sub Mesin</th>
+                  <th>Bagian Mesin</th>
+                  <th class="text-center">Perawatan Berkala</th>
+                  <th class="text-center">Cek Berkala</th>
+                  <th class="text-center">Cek Rutin</th>
+                  <th>Aksi</th>
+                </tr></thead>
+                <tbody id="tpm-id-tbody">
+                  <tr><td colspan="7" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB 2: SKEDUL PERAWATAN BERKALA ────────────── -->
+      <div id="tpm-perawatan" class="tpm-section">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🗓️ Skedul Perawatan Berkala</div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <select id="tpm-pw-tahun" class="form-control" style="width:90px" onchange="loadTpmPerawatan()">
+                <option value="2026">2026</option><option value="2027">2027</option><option value="2025">2025</option>
+              </select>
+              <input type="text" id="tpm-pw-search" class="form-control" style="width:200px" placeholder="Cari kode mesin..." oninput="loadTpmPerawatan()">
+              <button class="btn btn-primary btn-sm" onclick="openTpmPwModal()">➕ Tambah</button>
+              <button class="btn btn-ghost btn-sm" onclick="exportTpmPwCSV()">⬇️ CSV</button>
+              <button class="btn btn-ghost btn-sm" onclick="printTpmPw()">🖨️ Cetak</button>
+              <button class="btn btn-ghost btn-sm" onclick="loadTpmPerawatan()">🔄</button>
+            </div>
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap" style="overflow-x:auto">
+              <table style="min-width:1100px">
+                <thead><tr>
+                  <th>No</th><th>Kode Mesin</th><th>Bagian Mesin</th><th class="text-center">Frekuensi</th>
+                  <th class="text-center">JAN</th><th class="text-center">FEB</th><th class="text-center">MAR</th>
+                  <th class="text-center">APR</th><th class="text-center">MEI</th><th class="text-center">JUN</th>
+                  <th class="text-center">JUL</th><th class="text-center">AGS</th><th class="text-center">SEP</th>
+                  <th class="text-center">OKT</th><th class="text-center">NOV</th><th class="text-center">DES</th>
+                  <th>Keterangan</th><th>Aksi</th>
+                </tr></thead>
+                <tbody id="tpm-pw-tbody">
+                  <tr><td colspan="18" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB 3: PENGECEKAN RUTIN ────────────────────── -->
+      <div id="tpm-rutin" class="tpm-section">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">✅ Skedul Pengecekan Rutin</div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <select id="tpm-rt-bulan" class="form-control" style="width:110px" onchange="loadTpmRutin()">
+                <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
+                <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
+                <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
+                <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+              </select>
+              <select id="tpm-rt-tahun" class="form-control" style="width:90px" onchange="loadTpmRutin()">
+                <option value="2026">2026</option><option value="2027">2027</option><option value="2025">2025</option>
+              </select>
+              <input type="text" id="tpm-rt-search" class="form-control" style="width:200px" placeholder="Cari kode mesin..." oninput="loadTpmRutin()">
+              <button class="btn btn-primary btn-sm" onclick="openTpmRtModal()">➕ Tambah</button>
+              <button class="btn btn-ghost btn-sm" onclick="exportTpmRtCSV()">⬇️ CSV</button>
+              <button class="btn btn-ghost btn-sm" onclick="printTpmRt()">🖨️ Cetak</button>
+              <button class="btn btn-ghost btn-sm" onclick="loadTpmRutin()">🔄</button>
+            </div>
+          </div>
+          <div class="info-banner">
+            💡 Klik tanggal untuk toggle ✓ status pengecekan. Warna hijau = sudah dicek.
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap" style="overflow-x:auto">
+              <table style="min-width:900px">
+                <thead>
+                  <tr>
+                    <th>No</th><th>Kode Mesin</th><th>No.</th><th>Bagian Mesin</th>
+                    <th colspan="31" class="text-center">Tanggal (klik untuk toggle)</th>
+                    <th>Keterangan</th><th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tpm-rt-tbody">
+                  <tr><td colspan="38" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB 4: PENGECEKAN BERKALA ──────────────────── -->
+      <div id="tpm-berkala" class="tpm-section">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📅 Skedul Pengecekan Berkala</div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <select id="tpm-bk-tahun" class="form-control" style="width:90px" onchange="loadTpmBerkala()">
+                <option value="2026">2026</option><option value="2027">2027</option><option value="2025">2025</option>
+              </select>
+              <input type="text" id="tpm-bk-search" class="form-control" style="width:200px" placeholder="Cari kode mesin..." oninput="loadTpmBerkala()">
+              <button class="btn btn-primary btn-sm" onclick="openTpmBkModal()">➕ Tambah</button>
+              <button class="btn btn-ghost btn-sm" onclick="exportTpmBkCSV()">⬇️ CSV</button>
+              <button class="btn btn-ghost btn-sm" onclick="printTpmBk()">🖨️ Cetak</button>
+              <button class="btn btn-ghost btn-sm" onclick="loadTpmBerkala()">🔄</button>
+            </div>
+          </div>
+          <div class="info-banner">
+            💡 Grid 52 minggu per tahun. Klik minggu untuk toggle status cek. W = nomor minggu.
+          </div>
+          <div class="card-body" style="padding:0">
+            <div id="tpm-bk-container" style="padding:12px">
+              <div class="text-center" style="padding:32px"><span class="spinner"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB 5: HISTORY CARD ────────────────────────── -->
+      <div id="tpm-history" class="tpm-section">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 Rekaman Perawatan dan Perbaikan Mesin (History Card)</div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <input type="text" id="tpm-hc-kode" class="form-control" style="width:140px" placeholder="Kode mesin...">
+              <input type="date" id="tpm-hc-dari" class="form-control" style="width:140px">
+              <input type="date" id="tpm-hc-sampai" class="form-control" style="width:140px">
+              <input type="text" id="tpm-hc-search" class="form-control" style="width:180px" placeholder="Cari aktivitas...">
+              <button class="btn btn-ghost btn-sm" onclick="loadTpmHistory()">🔍 Cari</button>
+              <button class="btn btn-ghost btn-sm" onclick="exportTpmHcCSV()">⬇️ CSV</button>
+              <button class="btn btn-ghost btn-sm" onclick="printTpmHc()">🖨️ Cetak</button>
+              <button class="btn btn-primary btn-sm" onclick="openTpmHcModal()">➕ Tambah</button>
+            </div>
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Tanggal</th>
+                  <th>Kode Mesin</th>
+                  <th>Aktivitas / Kerusakan</th>
+                  <th class="text-center">Status (Jam)</th>
+                  <th>Penyebab</th>
+                  <th>Tindakan Korektif</th>
+                  <th>Hasil</th>
+                  <th>Pelaksana</th>
+                  <th>Aksi</th>
+                </tr></thead>
+                <tbody id="tpm-hc-tbody">
+                  <tr><td colspan="9" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="tpm-hc-pagination" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px;border-top:1px solid var(--border)">
+              <span id="tpm-hc-info">—</span>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm" id="tpm-hc-prev" onclick="tpmHcPage(-1)">← Prev</button>
+                <button class="btn btn-ghost btn-sm" id="tpm-hc-next" onclick="tpmHcPage(1)">Next →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         TPM MODALS
+    ════════════════════════════════════════════════════════════ -->
+
+    <!-- MODAL: IDENTIFIKASI -->
+    <div class="modal-overlay" id="modal-tpm-id" onclick="if(event.target===this)closeTpmIdModal()">
+      <div class="modal" style="width:780px;max-width:97vw">
+        <div class="modal-header">
+          <div class="modal-title" id="tpm-id-modal-title">Tambah Identifikasi Sarana TPM</div>
+          <button class="modal-close" onclick="closeTpmIdModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="tpm-id-id">
+          <div class="form-row">
+            <div class="form-group" style="flex:0 0 80px">
+              <label>No *</label>
+              <input type="number" id="tpm-id-no" class="form-control" value="1" min="1">
+            </div>
+            <div class="form-group">
+              <label>Sub Mesin *</label>
+              <input type="text" id="tpm-id-sub" class="form-control" placeholder="Contoh: Panel Listrik">
+            </div>
+            <div class="form-group">
+              <label>Bagian Mesin</label>
+              <input type="text" id="tpm-id-bag" class="form-control" placeholder="Contoh: Electromotor/Generator">
+            </div>
+          </div>
+
+          <!-- Perawatan Berkala Sub-items -->
+          <div style="margin:12px 0 6px;display:flex;align-items:center;gap:8px">
+            <span style="font-size:13px;font-weight:600;color:var(--navy)">🔧 Perawatan Berkala</span>
+            <button class="btn btn-success btn-sm" onclick="addTpmSubItem('pb')">+ Tambah</button>
+          </div>
+          <table class="tpm-sub-table">
+            <thead><tr><th>Aktivitas</th><th style="width:130px">Frekuensi</th><th style="width:30px"></th></tr></thead>
+            <tbody id="tpm-id-pb-rows"></tbody>
+          </table>
+
+          <!-- Pengecekan Berkala Sub-items -->
+          <div style="margin:12px 0 6px;display:flex;align-items:center;gap:8px">
+            <span style="font-size:13px;font-weight:600;color:var(--navy)">📅 Pengecekan Berkala</span>
+            <button class="btn btn-success btn-sm" onclick="addTpmSubItem('bk')">+ Tambah</button>
+          </div>
+          <table class="tpm-sub-table">
+            <thead><tr><th>Aktivitas</th><th style="width:130px">Frekuensi</th><th style="width:30px"></th></tr></thead>
+            <tbody id="tpm-id-bk-rows"></tbody>
+          </table>
+
+          <!-- Pengecekan Rutin Sub-items -->
+          <div style="margin:12px 0 6px;display:flex;align-items:center;gap:8px">
+            <span style="font-size:13px;font-weight:600;color:var(--navy)">✅ Pengecekan Rutin</span>
+            <button class="btn btn-success btn-sm" onclick="addTpmSubItem('rt')">+ Tambah</button>
+          </div>
+          <table class="tpm-sub-table">
+            <thead><tr><th>Aktivitas</th><th style="width:130px">Frekuensi</th><th style="width:30px"></th></tr></thead>
+            <tbody id="tpm-id-rt-rows"></tbody>
+          </table>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" onclick="closeTpmIdModal()">Batal</button>
+          <button class="btn btn-primary" onclick="submitTpmId()">💾 Simpan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: PERAWATAN BERKALA -->
+    <div class="modal-overlay" id="modal-tpm-pw" onclick="if(event.target===this)closeTpmPwModal()">
+      <div class="modal" style="width:680px;max-width:97vw">
+        <div class="modal-header">
+          <div class="modal-title" id="tpm-pw-modal-title">Tambah Skedul Perawatan Berkala</div>
+          <button class="modal-close" onclick="closeTpmPwModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="tpm-pw-id">
+          <div class="form-row">
+            <div class="form-group" style="flex:0 0 70px"><label>No</label><input type="number" id="tpm-pw-no" class="form-control" value="1" min="1"></div>
+            <div class="form-group"><label>Kode Mesin *</label><input type="text" id="tpm-pw-kode" class="form-control" placeholder="Contoh: Panel Silo Kopra"></div>
+            <div class="form-group"><label>Bagian Mesin</label><input type="text" id="tpm-pw-bag" class="form-control" placeholder="Contoh: Silo Kopra 01-04"></div>
+            <div class="form-group" style="flex:0 0 100px"><label>Frekuensi (bln)</label><input type="number" id="tpm-pw-frek" class="form-control" value="3" min="1" max="12"></div>
+            <div class="form-group" style="flex:0 0 90px"><label>Tahun</label><input type="number" id="tpm-pw-tahun2" class="form-control" value="2026" min="2020"></div>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-2);margin:8px 0 6px">Jadwal Bulan (isi kode minggu, kosongkan jika tidak terjadwal):</div>
+          <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px">
+            <div class="form-group"><label>JAN</label><input type="text" id="tpm-pw-jan" class="form-control" placeholder="M01"></div>
+            <div class="form-group"><label>FEB</label><input type="text" id="tpm-pw-feb" class="form-control" placeholder="M05"></div>
+            <div class="form-group"><label>MAR</label><input type="text" id="tpm-pw-mar" class="form-control" placeholder=""></div>
+            <div class="form-group"><label>APR</label><input type="text" id="tpm-pw-apr" class="form-control" placeholder="M14"></div>
+            <div class="form-group"><label>MEI</label><input type="text" id="tpm-pw-mei" class="form-control" placeholder=""></div>
+            <div class="form-group"><label>JUN</label><input type="text" id="tpm-pw-jun" class="form-control" placeholder="M22"></div>
+            <div class="form-group"><label>JUL</label><input type="text" id="tpm-pw-jul" class="form-control" placeholder=""></div>
+            <div class="form-group"><label>AGS</label><input type="text" id="tpm-pw-ags" class="form-control" placeholder="M27"></div>
+            <div class="form-group"><label>SEP</label><input type="text" id="tpm-pw-sep" class="form-control" placeholder=""></div>
+            <div class="form-group"><label>OKT</label><input type="text" id="tpm-pw-okt" class="form-control" placeholder="M40"></div>
+            <div class="form-group"><label>NOV</label><input type="text" id="tpm-pw-nov" class="form-control" placeholder=""></div>
+            <div class="form-group"><label>DES</label><input type="text" id="tpm-pw-des" class="form-control" placeholder="M48"></div>
+          </div>
+          <div class="form-row full"><div class="form-group"><label>Keterangan</label><input type="text" id="tpm-pw-ket" class="form-control" placeholder="Keterangan tambahan..."></div></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" onclick="closeTpmPwModal()">Batal</button>
+          <button class="btn btn-primary" onclick="submitTpmPw()">💾 Simpan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: PENGECEKAN RUTIN -->
+    <div class="modal-overlay" id="modal-tpm-rt" onclick="if(event.target===this)closeTpmRtModal()">
+      <div class="modal" style="width:500px">
+        <div class="modal-header">
+          <div class="modal-title" id="tpm-rt-modal-title">Tambah Item Pengecekan Rutin</div>
+          <button class="modal-close" onclick="closeTpmRtModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="tpm-rt-id">
+          <div class="form-row">
+            <div class="form-group" style="flex:0 0 70px"><label>No</label><input type="number" id="tpm-rt-no" class="form-control" value="1" min="1"></div>
+            <div class="form-group"><label>Kode Mesin *</label><input type="text" id="tpm-rt-kode" class="form-control" placeholder="Contoh: Panel Greander"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="flex:0 0 80px"><label>No. Bagian</label><input type="text" id="tpm-rt-nobag" class="form-control" placeholder="1"></div>
+            <div class="form-group"><label>Bagian Mesin</label><input type="text" id="tpm-rt-bag" class="form-control" placeholder="Contoh: MCB"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Bulan</label>
+              <select id="tpm-rt-bulan2" class="form-control">
+                <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
+                <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
+                <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
+                <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Tahun</label><input type="number" id="tpm-rt-tahun2" class="form-control" value="2026" min="2020"></div>
+          </div>
+          <div class="form-row full"><div class="form-group"><label>Keterangan</label><input type="text" id="tpm-rt-ket" class="form-control" placeholder="Keterangan..."></div></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" onclick="closeTpmRtModal()">Batal</button>
+          <button class="btn btn-primary" onclick="submitTpmRt()">💾 Simpan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: PENGECEKAN BERKALA -->
+    <div class="modal-overlay" id="modal-tpm-bk" onclick="if(event.target===this)closeTpmBkModal()">
+      <div class="modal" style="width:520px">
+        <div class="modal-header">
+          <div class="modal-title" id="tpm-bk-modal-title">Tambah Item Pengecekan Berkala</div>
+          <button class="modal-close" onclick="closeTpmBkModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="tpm-bk-id">
+          <div class="form-row">
+            <div class="form-group" style="flex:0 0 70px"><label>No</label><input type="number" id="tpm-bk-no" class="form-control" value="1" min="1"></div>
+            <div class="form-group"><label>Kode Mesin *</label><input type="text" id="tpm-bk-kode" class="form-control" placeholder="Contoh: Silo Kopra 01-04"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="flex:0 0 80px"><label>No. Bagian</label><input type="text" id="tpm-bk-nobag" class="form-control" placeholder="1"></div>
+            <div class="form-group"><label>Bagian Mesin</label><input type="text" id="tpm-bk-bag" class="form-control" placeholder="Contoh: MCB/NFB"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Frekuensi</label>
+              <select id="tpm-bk-frek" class="form-control">
+                <option value="1 bln">1 Bulan</option><option value="3 bln" selected>3 Bulan</option>
+                <option value="6 bln">6 Bulan</option><option value="1 thn">1 Tahun</option>
+                <option value="2 thn">2 Tahun</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Tahun</label><input type="number" id="tpm-bk-tahun2" class="form-control" value="2026" min="2020"></div>
+          </div>
+          <div class="form-row full"><div class="form-group"><label>Keterangan</label><input type="text" id="tpm-bk-ket" class="form-control" placeholder="Keterangan..."></div></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" onclick="closeTpmBkModal()">Batal</button>
+          <button class="btn btn-primary" onclick="submitTpmBk()">💾 Simpan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: HISTORY CARD -->
+    <div class="modal-overlay" id="modal-tpm-hc" onclick="if(event.target===this)closeTpmHcModal()">
+      <div class="modal" style="width:820px;max-width:97vw">
+        <div class="modal-header">
+          <div class="modal-title" id="tpm-hc-modal-title">Tambah Rekaman History Card</div>
+          <button class="modal-close" onclick="closeTpmHcModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="tpm-hc-id">
+          <div class="form-row">
+            <div class="form-group"><label>Kode Mesin *</label><input type="text" id="tpm-hc-kode2" class="form-control" placeholder="Contoh: Panel Silo Kopra 01"></div>
+            <div class="form-group"><label>Tanggal *</label><input type="date" id="tpm-hc-tgl" class="form-control"></div>
+          </div>
+          <div class="form-row full">
+            <div class="form-group"><label>Aktivitas TPM / Kerusakan / Ketidaknormalan *</label>
+              <input type="text" id="tpm-hc-akt" class="form-control" placeholder="Deskripsi aktivitas atau kerusakan...">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Status Terencana (jam)</label>
+              <div class="input-unit"><input type="number" id="tpm-hc-terencana" class="form-control" placeholder="—" step="0.5" min="0"><span class="unit">jam</span></div>
+            </div>
+            <div class="form-group">
+              <label>Abnormal / Tidak Terencana (jam)</label>
+              <div class="input-unit"><input type="number" id="tpm-hc-abnormal" class="form-control" placeholder="—" step="0.5" min="0"><span class="unit">jam</span></div>
+            </div>
+            <div class="form-group">
+              <label>Darurat / Emergency (jam)</label>
+              <div class="input-unit"><input type="number" id="tpm-hc-darurat" class="form-control" placeholder="—" step="0.5" min="0"><span class="unit">jam</span></div>
+            </div>
+          </div>
+          <div class="form-row full">
+            <div class="form-group"><label>Penyebab Abnormal / Darurat</label>
+              <input type="text" id="tpm-hc-penyebab" class="form-control" placeholder="Penyebab kerusakan atau ketidaknormalan...">
+            </div>
+          </div>
+          <div class="form-row full">
+            <div class="form-group"><label>Tindakan Korektif / Aktivitas Perawatan</label>
+              <input type="text" id="tpm-hc-tindakan" class="form-control" placeholder="Tindakan yang dilakukan...">
+            </div>
+          </div>
+          <div class="form-row full">
+            <div class="form-group"><label>Data Teknis / Operasional / Parameter / Alat Ukur</label>
+              <input type="text" id="tpm-hc-teknis" class="form-control" placeholder="Data teknis, pengukuran, alat yang digunakan...">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Hasil / Sesudah Perbaikan</label>
+              <input type="text" id="tpm-hc-hasil" class="form-control" placeholder="Kondisi setelah perbaikan...">
+            </div>
+            <div class="form-group"><label>Pelaksana</label>
+              <input type="text" id="tpm-hc-pelaksana" class="form-control" placeholder="Nama teknisi / pelaksana...">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" onclick="closeTpmHcModal()">Batal</button>
+          <button class="btn btn-primary" onclick="submitTpmHc()">💾 Simpan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PAGE: LOG ────────────────────────────────────── -->
+    <div id="page-log" class="page">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🕒 Log Aktivitas</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadLog()">🔄 Refresh</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Waktu</th><th>ID Motor</th><th>Aksi</th><th>Detail</th><th>IP</th>
+              </tr></thead>
+              <tbody id="log-tbody">
+                <tr><td colspan="5" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PAGE: USER MANAGEMENT ─────────────────────────── -->
+    <div id="page-users" class="page">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">👥 Manajemen User</div>
+          <button class="btn btn-primary btn-sm" onclick="openUserModal()">➕ Tambah User</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Username</th><th>Nama Lengkap</th><th>Role</th>
+                <th>Departemen</th><th class="text-center">Status</th>
+                <th>Last Login</th><th>Aksi</th>
+              </tr></thead>
+              <tbody id="users-tbody">
+                <tr><td colspan="7" class="text-center" style="padding:28px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dept management -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">
+          <div class="card-title">🏢 Manajemen Departemen</div>
+          <button class="btn btn-primary btn-sm" id="btn-add-dept" onclick="openDeptModal()" style="display:none">➕ Tambah Dept</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Kode</th><th>Nama</th><th>Deskripsi</th>
+                <th class="text-center">Status</th><th>Aksi</th>
+              </tr></thead>
+              <tbody id="depts-tbody">
+                <tr><td colspan="5" class="text-center" style="padding:20px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ══ HALAMAN LOGIN (overlay penuh) ════════════════════════ -->
+<div id="login-screen" style="display:none;position:fixed;inset:0;z-index:9999;background:var(--bg)">
+  <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px">
+    <div style="background:var(--white);border-radius:16px;border:1px solid var(--border);
+                box-shadow:0 8px 40px rgba(0,0,0,0.12);width:400px;max-width:100%;overflow:hidden">
+      <!-- Header login -->
+      <div style="background:var(--navy);padding:32px 28px 24px;text-align:center">
+        <div style="width:80px;height:80px;background:#fff;border-radius:14px;
+                    display:flex;align-items:center;justify-content:center;margin:0 auto 12px;padding:6px">
+          <img src="assets/Logo Perusahaan.png" alt="Logo Perusahaan" style="width:100%;height:100%;object-fit:contain">
+        </div>
+        <div style="color:#1D4ED8;font-size:20px;font-weight:700">CMPD</div>
+        <div style="color:#1D4ED8;font-size:13px;margin-top:4px">Sistem Monitoring Motor Induksi</div>
+      </div>
+      <!-- Form login -->
+      <div style="padding:28px">
+        <div id="login-error" style="display:none;background:var(--cm-lt);color:var(--cm);
+             padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;border-left:3px solid var(--cm)"></div>
+        <div class="form-group" style="margin-bottom:14px">
+          <label>Username</label>
+          <input type="text" id="login-username" class="form-control" placeholder="Masukkan username"
+                 onkeydown="if(event.key==='Enter')document.getElementById('login-password').focus()">
+        </div>
+        <div class="form-group" style="margin-bottom:20px">
+          <label>Password</label>
+          <div style="position:relative">
+            <input type="password" id="login-password" class="form-control" placeholder="Masukkan password"
+                   onkeydown="if(event.key==='Enter')doLogin()" style="padding-right:40px">
+            <button onclick="toggleLoginPwd()" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);
+                    border:none;background:none;cursor:pointer;color:var(--text-2);font-size:16px" id="btn-show-pwd">👁️</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:12px;font-size:15px"
+                id="btn-login" onclick="doLogin()">🔐 Masuk</button>
+        <div style="text-align:center;margin-top:16px;font-size:12px;color:var(--text-2)">
+          Daftar? Hubungi admin.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: TAMBAH / EDIT MOTOR ═══════════════════════════ -->
+<div class="modal-overlay" id="modal-motor" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Tambah Motor Baru</div>
+      <span id="modal-dept-info" style="display:none;font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--accent-lt);color:var(--accent)"></span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="form-motor" onsubmit="e=>e.preventDefault()">
+        <div class="form-row">
+          <div class="form-group">
+            <label>ID Motor *</label>
+            <input type="text" id="f-id-motor" class="form-control" placeholder="Contoh: 01-1, 124.1">
+          </div>
+          <div class="form-group">
+            <label>Daya (kW) *</label>
+            <input type="number" id="f-kw" class="form-control" placeholder="0.00" step="0.1" min="0"
+                   oninput="updatePreview()">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Area</label>
+            <select id="f-area" class="form-control"><option>Loading...</option></select>
+          </div>
+          <div class="form-group">
+            <label>Tipe Mesin</label>
+            <select id="f-tipe" class="form-control"><option>Loading...</option></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Kondisi / Kerusakan</label>
+            <select id="f-ket" class="form-control" onchange="updatePreview()">
+              <option>Loading...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Cos φ</label>
+            <input type="number" id="f-cosphi" class="form-control" value="0.85" step="0.01" min="0" max="1">
+          </div>
+        </div>
+        <div class="form-row full">
+          <div class="form-group">
+            <label>Catatan (opsional)</label>
+            <input type="text" id="f-catatan" class="form-control" placeholder="Keterangan tambahan...">
+          </div>
+        </div>
+      </form>
+
+      <!-- Biaya Preview -->
+      <div id="biaya-preview" class="biaya-preview" style="display:none">
+        <div class="preview-title">💰 Preview Perhitungan Biaya</div>
+        <div class="biaya-row cm">
+          <span class="label">CM — Biaya Perbaikan</span>
+          <span class="val" id="prev-cm-repair">—</span>
+        </div>
+        <div class="biaya-row cm">
+          <span class="label">CM — Biaya Downtime</span>
+          <span class="val" id="prev-cm-dt">—</span>
+        </div>
+        <div class="biaya-row cm">
+          <span class="label">CM — Energy Loss/tahun</span>
+          <span class="val" id="prev-cm-el">—</span>
+        </div>
+        <div class="biaya-row total cm">
+          <span class="label">CM Total Cost</span>
+          <span class="val" id="prev-cm-total">—</span>
+        </div>
+        <div class="biaya-row total pdm">
+          <span class="label">PdM Total Cost</span>
+          <span class="val" id="prev-pdm-total">—</span>
+        </div>
+        <div class="biaya-row total sav">
+          <span class="label">Saving (CM → PdM)</span>
+          <span class="val" id="prev-saving">— <span id="prev-pct" style="font-size:11px"></span></span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" id="btn-save" onclick="submitMotor()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: AREA ════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-area" onclick="if(event.target===this)closeAreaModal()">
+  <div class="modal" style="width:420px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-area-title">Tambah Area</div>
+      <button class="modal-close" onclick="closeAreaModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Nama Area *</label>
+          <input type="text" id="fa-nama" class="form-control" placeholder="Contoh: HAMMER MILL C">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Kategori</label>
+          <select id="fa-kategori" class="form-control">
+            <option value="SILO">SILO</option>
+            <option value="HAMMER MILL">HAMMER MILL</option>
+            <option value="PRESS">PRESS</option>
+            <option value="CONVEYOR">CONVEYOR</option>
+            <option value="LAINNYA">LAINNYA</option>
+          </select>
+        </div>
+      </div>
+      <!-- Quick-add preset chips -->
+      <div style="margin-top:8px">
+        <div style="font-size:12px;color:var(--text-2);margin-bottom:6px">Preset cepat:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px" id="area-presets">
+          <button class="preset-chip" onclick="fillAreaPreset('HAMMER MILL C','HAMMER MILL')">HAMMER MILL C</button>
+          <button class="preset-chip" onclick="fillAreaPreset('MIXER A','LAINNYA')">MIXER A</button>
+          <button class="preset-chip" onclick="fillAreaPreset('MIXER B','LAINNYA')">MIXER B</button>
+          <button class="preset-chip" onclick="fillAreaPreset('COOKER A','LAINNYA')">COOKER A</button>
+          <button class="preset-chip" onclick="fillAreaPreset('COOKER B','LAINNYA')">COOKER B</button>
+          <button class="preset-chip" onclick="fillAreaPreset('COOKER C','LAINNYA')">COOKER C</button>
+          <button class="preset-chip" onclick="fillAreaPreset('COOKER D','LAINNYA')">COOKER D</button>
+          <button class="preset-chip" onclick="fillAreaPreset('COOKER E','LAINNYA')">COOKER E</button>
+          <button class="preset-chip" onclick="fillAreaPreset('COOKER F','LAINNYA')">COOKER F</button>
+          <button class="preset-chip" onclick="fillAreaPreset('COOKER G','LAINNYA')">COOKER G</button>
+          <button class="preset-chip" onclick="fillAreaPreset('COOKER H','LAINNYA')">COOKER H</button>
+          <button class="preset-chip" onclick="fillAreaPreset('COOKER I','LAINNYA')">COOKER I</button>
+          <button class="preset-chip" onclick="fillAreaPreset('COOKER J','LAINNYA')">COOKER J</button>
+          <button class="preset-chip" onclick="fillAreaPreset('PRESS A','PRESS')">PRESS A</button>
+          <button class="preset-chip" onclick="fillAreaPreset('PRESS B','PRESS')">PRESS B</button>
+          <button class="preset-chip" onclick="fillAreaPreset('PRESS C','PRESS')">PRESS C</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeAreaModal()">Batal</button>
+      <button class="btn btn-primary" id="btn-save-area" onclick="submitArea()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: TIPE MESIN ══════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-tipe" onclick="if(event.target===this)closeTipeModal()">
+  <div class="modal" style="width:420px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-tipe-title">Tambah Tipe Mesin</div>
+      <button class="modal-close" onclick="closeTipeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Nama Tipe Mesin *</label>
+          <input type="text" id="ft-nama" class="form-control" placeholder="Contoh: POMPA SENTRIFUGAL">
+        </div>
+      </div>
+      <div style="margin-top:8px">
+        <div style="font-size:12px;color:var(--text-2);margin-bottom:6px">Preset cepat:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <button class="preset-chip" onclick="document.getElementById('ft-nama').value='POMPA SENTRIFUGAL'">POMPA SENTRIFUGAL</button>
+          <button class="preset-chip" onclick="document.getElementById('ft-nama').value='KOMPRESOR'">KOMPRESOR</button>
+          <button class="preset-chip" onclick="document.getElementById('ft-nama').value='CONVEYOR BELT'">CONVEYOR BELT</button>
+          <button class="preset-chip" onclick="document.getElementById('ft-nama').value='MIXER'">MIXER</button>
+          <button class="preset-chip" onclick="document.getElementById('ft-nama').value='COOKER'">COOKER</button>
+          <button class="preset-chip" onclick="document.getElementById('ft-nama').value='PRESS'">PRESS</button>
+          <button class="preset-chip" onclick="document.getElementById('ft-nama').value='FAN / BLOWER'">FAN / BLOWER</button>
+          <button class="preset-chip" onclick="document.getElementById('ft-nama').value='ELEVATOR'">ELEVATOR</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeTipeModal()">Batal</button>
+      <button class="btn btn-primary" id="btn-save-tipe" onclick="submitTipe()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: KERUSAKAN / BIAYA ══════════════════════════════ -->
+<div class="modal-overlay" id="modal-kerusakan" onclick="if(event.target===this)closeKerusakanModal()">
+  <div class="modal" style="width:680px;max-width:96vw">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-ket-title">Tambah Jenis Kerusakan</div>
+      <button class="modal-close" onclick="closeKerusakanModal()">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- Info box -->
+      <div class="ket-formula-box">
+        <strong>Formula Biaya:</strong><br>
+        CM Total = (Base + kW × /kW) + (kW × Tarif × DT CM × 2.5) + (kW × Loss% × 20jam × 300hari × Rp1.600)<br>
+        PdM Total = (PdM Base + kW × PdM/kW) + (kW × Tarif × DT PdM × 2.5) + (Energy Loss × 20%)
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nama Kerusakan *</label>
+          <input type="text" id="fk-nama" class="form-control" placeholder="Contoh: Overheat">
+        </div>
+        <div class="form-group">
+          <label>Prioritas</label>
+          <select id="fk-prioritas" class="form-control">
+            <option value="CRITICAL">🔴 CRITICAL</option>
+            <option value="HIGH">🟠 HIGH</option>
+            <option value="MEDIUM" selected>🔵 MEDIUM</option>
+            <option value="LOW">⚪ LOW</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Biaya Section -->
+      <div class="biaya-section-header cm-header">⚠️ Corrective Maintenance (CM)</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Loss Energi (%)</label>
+          <div class="input-unit"><input type="number" id="fk-loss" class="form-control" value="0" step="0.1" min="0" max="100" oninput="calcPreviewKet()"><span class="unit">%</span></div>
+          <div class="form-hint">Penurunan efisiensi karena kerusakan ini</div>
+        </div>
+        <div class="form-group">
+          <label>Downtime CM (jam)</label>
+          <div class="input-unit"><input type="number" id="fk-dt-cm" class="form-control" value="0" min="0" oninput="calcPreviewKet()"><span class="unit">jam</span></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Biaya Perbaikan Base (Rp)</label>
+          <input type="number" id="fk-cm-base" class="form-control" value="0" min="0" oninput="calcPreviewKet()">
+          <div class="form-hint">Biaya tetap per kejadian</div>
+        </div>
+        <div class="form-group">
+          <label>Biaya Perbaikan per kW (Rp)</label>
+          <input type="number" id="fk-cm-perkw" class="form-control" value="0" min="0" oninput="calcPreviewKet()">
+          <div class="form-hint">Biaya variabel × daya motor</div>
+        </div>
+      </div>
+
+      <div class="biaya-section-header pdm-header">✅ Predictive Maintenance (PdM)</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Downtime PdM (jam)</label>
+          <div class="input-unit"><input type="number" id="fk-dt-pdm" class="form-control" value="0" min="0" oninput="calcPreviewKet()"><span class="unit">jam</span></div>
+        </div>
+        <div class="form-group">
+          <label>Frekuensi Inspeksi</label>
+          <select id="fk-frekuensi" class="form-control">
+            <option value="">— Pilih —</option>
+            <option>Harian</option>
+            <option>Mingguan</option>
+            <option>2 Mingguan</option>
+            <option>Bulanan</option>
+            <option>3 Bulanan</option>
+            <option>Harian + Bulanan</option>
+            <option>Sebelum aktif</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Biaya Intervensi Base (Rp)</label>
+          <input type="number" id="fk-pdm-base" class="form-control" value="0" min="0" oninput="calcPreviewKet()">
+        </div>
+        <div class="form-group">
+          <label>Biaya Intervensi per kW (Rp)</label>
+          <input type="number" id="fk-pdm-perkw" class="form-control" value="0" min="0" oninput="calcPreviewKet()">
+        </div>
+      </div>
+
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Tindakan PdM</label>
+          <input type="text" id="fk-aksi" class="form-control" placeholder="Contoh: Inspeksi seal & oli, ganti seal preventif">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Tools / Sensor</label>
+          <input type="text" id="fk-tools" class="form-control" placeholder="Contoh: Ultrasonic leak detector + inspeksi visual">
+        </div>
+      </div>
+
+      <!-- Live Preview -->
+      <div class="ket-preview-box">
+        <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:8px">📊 Preview untuk motor 10 kW</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+          <div class="prev-mini red">
+            <div class="prev-mini-label">CM Total</div>
+            <div class="prev-mini-val" id="pk-cm">Rp 0</div>
+          </div>
+          <div class="prev-mini green">
+            <div class="prev-mini-label">PdM Total</div>
+            <div class="prev-mini-val" id="pk-pdm">Rp 0</div>
+          </div>
+          <div class="prev-mini purple">
+            <div class="prev-mini-label">Saving</div>
+            <div class="prev-mini-val" id="pk-sav">Rp 0</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeKerusakanModal()">Batal</button>
+      <button class="btn btn-primary" id="btn-save-ket" onclick="submitKerusakan()">💾 Simpan &amp; Recalculate</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: WINDING JOB ════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-winding" onclick="if(event.target===this)closeWindingModal()">
+  <div class="modal" style="width:820px;max-width:97vw">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-winding-title">Job Winding Baru</div>
+      <button class="modal-close" onclick="closeWindingModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:16px 20px">
+
+      <!-- Header info job -->
+      <div class="form-row">
+        <div class="form-group">
+          <label>No. Job *</label>
+          <input type="text" id="wf-nojob" class="form-control" placeholder="WND-2025-001">
+        </div>
+        <div class="form-group">
+          <label>Tgl Masuk *</label>
+          <input type="date" id="wf-tgl" class="form-control">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nama / ID Motor</label>
+          <input type="text" id="wf-motor" class="form-control" placeholder="Contoh: 124.1 / HAMMER MILL B">
+        </div>
+        <div class="form-group">
+          <label>Teknisi</label>
+          <input type="text" id="wf-teknisi" class="form-control" placeholder="Nama teknisi">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Status</label>
+          <select id="wf-status" class="form-control">
+            <option value="Draft">Draft</option>
+            <option value="Proses">Proses</option>
+            <option value="Selesai">Selesai</option>
+            <option value="Batal">Batal</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tgl Selesai</label>
+          <input type="date" id="wf-tgl-selesai" class="form-control">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Keterangan</label>
+          <input type="text" id="wf-ket" class="form-control" placeholder="Keterangan pekerjaan...">
+        </div>
+      </div>
+
+      <!-- Tabel material inline-edit -->
+      <div style="display:flex;align-items:center;gap:8px;margin:12px 0 8px">
+        <span style="font-size:13px;font-weight:600;color:var(--navy)">🧵 Daftar Material</span>
+        <button class="btn btn-success btn-sm" onclick="addWindingRow()">+ Tambah Baris</button>
+        <button class="btn btn-ghost btn-sm" onclick="fillAllMaterials()">📋 Isi Semua Material</button>
+        <span style="margin-left:auto;font-size:12px;color:var(--text-2)">Harga dari master, bisa diedit per-baris</span>
+      </div>
+
+      <div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px">
+        <table id="winding-item-table" style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead>
+            <tr style="background:#F8FAFC">
+              <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);width:30px">#</th>
+              <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)">Material</th>
+              <th style="padding:8px 10px;text-align:center;border-bottom:1px solid var(--border);width:90px">Qty</th>
+              <th style="padding:8px 10px;text-align:center;border-bottom:1px solid var(--border);width:80px">Satuan</th>
+              <th style="padding:8px 10px;text-align:right;border-bottom:1px solid var(--border);width:140px">Harga/Satuan (Rp)</th>
+              <th style="padding:8px 10px;text-align:right;border-bottom:1px solid var(--border);width:140px">Subtotal (Rp)</th>
+              <th style="padding:8px 10px;text-align:center;border-bottom:1px solid var(--border);width:40px"></th>
+            </tr>
+          </thead>
+          <tbody id="winding-item-tbody"></tbody>
+          <tfoot>
+            <tr style="background:var(--surface-2);border-top:2px solid var(--border)">
+              <!-- tambahan color pada text Total -->
+              <td colspan="5" style="padding:10px 12px;text-align:right;font-weight:600;font-size:13px;color: var(--text-2);">TOTAL</td>
+              <td id="winding-grand-total" style="padding:10px 12px;text-align:right;font-weight:700;font-size:15px;color:var(--sav)">Rp 0</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeWindingModal()">Batal</button>
+      <button class="btn btn-ghost" onclick="printWindingJob()" id="btn-print-winding" style="display:none">🖨️ Cetak</button>
+      <button class="btn btn-primary" id="btn-save-winding" onclick="submitWindingJob()">💾 Simpan Job</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: MATERIAL (Pengaturan) ═════════════════════════ -->
+<div class="modal-overlay" id="modal-material" onclick="if(event.target===this)closeMaterialModal()">
+  <div class="modal" style="width:500px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-material-title">Tambah Material</div>
+      <button class="modal-close" onclick="closeMaterialModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nama Material *</label>
+          <input type="text" id="fm-nama" class="form-control" placeholder="Contoh: Kawat Tembaga 0.8mm">
+        </div>
+        <div class="form-group">
+          <label>Satuan *</label>
+          <select id="fm-satuan" class="form-control">
+            <option value="kg">kg</option>
+            <option value="gr">gr</option>
+            <option value="ltr">liter</option>
+            <option value="mtr">meter</option>
+            <option value="lbr">lembar</option>
+            <option value="pcs">pcs</option>
+            <option value="rol">rol</option>
+            <option value="set">set</option>
+            <option value="unit">unit</option>
+            <option value="btl">botol</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Harga per Satuan (Rp) *</label>
+          <input type="number" id="fm-harga" class="form-control" value="0" min="0" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Urutan Tampil</label>
+          <input type="number" id="fm-urutan" class="form-control" value="0" min="0">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Keterangan</label>
+          <input type="text" id="fm-ket" class="form-control" placeholder="Spesifikasi / catatan...">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group" style="flex-direction:row;align-items:center;gap:8px">
+          <input type="checkbox" id="fm-aktif" checked style="width:16px;height:16px">
+          <label for="fm-aktif" style="font-size:13px;cursor:pointer">Material aktif (tampil di pilihan job)</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeMaterialModal()">Batal</button>
+      <button class="btn btn-primary" id="btn-save-material" onclick="submitMaterial()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: JAM OPERASIONAL MANUAL ════════════════════════ -->
+<div class="modal-overlay" id="modal-jam-manual" onclick="if(event.target===this)closeJamManualModal()">
+  <div class="modal" style="width:500px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-jam-title">Input Manual Jam Operasional</div>
+      <button class="modal-close" onclick="closeJamManualModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-banner" style="margin-bottom:14px">
+        ℹ️ Input manual digunakan jika data belum masuk dari Node-RED, atau untuk koreksi data.
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Pilih Motor *</label>
+          <select id="jm-motor" class="form-control">
+            <option value="">— Pilih Motor —</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Mode Input</label>
+          <select id="jm-mode" class="form-control" onchange="toggleJamMode()">
+            <option value="total">Total Jam Langsung</option>
+            <option value="sesi">Waktu Nyala &amp; Mati</option>
+          </select>
+        </div>
+        <div class="form-group" id="jm-total-group">
+          <label>Total Jam Operasional *</label>
+          <div class="input-unit">
+            <input type="number" id="jm-jam-total" class="form-control" value="0" min="0" step="0.5">
+            <span class="unit">jam</span>
+          </div>
+        </div>
+      </div>
+      <div id="jm-sesi-group" style="display:none">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Waktu Nyala</label>
+            <input type="datetime-local" id="jm-nyala" class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Waktu Mati</label>
+            <input type="datetime-local" id="jm-mati" class="form-control">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeJamManualModal()">Batal</button>
+      <button class="btn btn-primary" id="btn-save-jam" onclick="submitJamManual()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: EDIT JAM OPERASIONAL ═════════════════════════ -->
+<div class="modal-overlay" id="modal-jam-edit" onclick="if(event.target===this)closeJamEdit()">
+  <div class="modal" style="width:520px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-jam-edit-title">Edit Jam Operasional</div>
+      <button class="modal-close" onclick="closeJamEdit()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="je-motor-id">
+      <div class="info-banner" style="margin-bottom:14px">
+        ✏️ Edit nilai jam operasional, target, dan toleransi deviasi (Ref) untuk motor ini.
+      </div>
+
+      <!-- ID Motor (readonly) -->
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Motor</label>
+          <input type="text" id="je-motor-label" class="form-control" readonly
+                 style="background:var(--bg);color:var(--text-2)">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Operasional (jam) *</label>
+          <div class="input-unit">
+            <input type="number" id="je-ops-jam" class="form-control"
+                   min="0" step="0.5" oninput="calcJamDeviasi()">
+            <span class="unit">jam</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Sch (jam) — Target *</label>
+          <div class="input-unit">
+            <input type="number" id="je-sch-jam" class="form-control"
+                   min="0" step="50" oninput="calcJamDeviasi()">
+            <span class="unit">jam</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Ref (toleransi deviasi) *</label>
+          <div class="input-unit">
+            <input type="number" id="je-ref-jam" class="form-control"
+                   min="0" step="50" value="250" oninput="calcJamDeviasi()">
+            <span class="unit">jam</span>
+          </div>
+          <div class="form-hint">
+            Contoh: Ref=250 → On Schedule jika deviasi antara -250 s/d +249
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Last Update (opsional)</label>
+          <input type="datetime-local" id="je-last-update" class="form-control">
+        </div>
+      </div>
+
+      <!-- Preview deviasi otomatis -->
+      <div id="je-preview" class="biaya-preview" style="margin-top:8px">
+        <div class="preview-title">📊 Preview Hasil</div>
+        <div class="biaya-row">
+          <span class="label">Deviasi</span>
+          <span class="val" id="je-prev-deviasi">—</span>
+        </div>
+        <div class="biaya-row">
+          <span class="label">Keterangan Otomatis</span>
+          <span class="val" id="je-prev-ket">—</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeJamEdit()">Batal</button>
+      <button class="btn btn-primary" id="btn-save-jam-edit" onclick="submitJamEdit()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: DETAIL LOG MOTOR ══════════════════════════════ -->
+<div class="modal-overlay" id="modal-jam-detail" onclick="if(event.target===this)closeJamDetail()">
+  <div class="modal" style="width:700px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-jam-detail-title">Detail Log Motor</div>
+      <button class="modal-close" onclick="closeJamDetail()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:16px 20px">
+      <div id="jam-detail-info" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px"></div>
+      <div class="table-wrap" style="max-height:360px;overflow-y:auto">
+        <table>
+          <thead><tr>
+            <th>Waktu Nyala</th><th>Waktu Mati</th>
+            <th class="text-right">Durasi (mnt)</th>
+            <th>Sumber</th><th>PLC Tag</th><th>Aksi</th>
+          </tr></thead>
+          <tbody id="jam-detail-tbody">
+            <tr><td colspan="6" class="text-center"><span class="spinner"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeJamDetail()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: TAMBAH/EDIT USER ══════════════════════════════ -->
+<div class="modal-overlay" id="modal-user" onclick="if(event.target===this)closeUserModal()">
+  <div class="modal" style="width:520px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-user-title">Tambah User</div>
+      <button class="modal-close" onclick="closeUserModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="mu-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Username *</label>
+          <input type="text" id="mu-username" class="form-control" placeholder="username">
+        </div>
+        <div class="form-group">
+          <label>Password <span id="mu-pass-hint" style="color:var(--text-2);font-weight:400">(wajib)</span></label>
+          <input type="password" id="mu-password" class="form-control" placeholder="min. 6 karakter">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nama Lengkap *</label>
+          <input type="text" id="mu-nama" class="form-control" placeholder="Nama lengkap">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="mu-email" class="form-control" placeholder="email@domain.com">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Role</label>
+          <select id="mu-role" class="form-control">
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+            <option value="superadmin" id="mu-role-sa" style="display:none">Super Admin</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="mu-aktif" class="form-control">
+            <option value="1">Aktif</option>
+            <option value="0">Nonaktif</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Akses Departemen</label>
+          <div id="mu-depts" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+            <!-- diisi JS -->
+          </div>
+          <div class="form-hint">Centang departemen yang boleh diakses user ini</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeUserModal()">Batal</button>
+      <button class="btn btn-primary" id="btn-save-user" onclick="submitUser()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: TAMBAH/EDIT DEPARTEMEN ════════════════════════ -->
+<div class="modal-overlay" id="modal-dept" onclick="if(event.target===this)closeDeptModal()">
+  <div class="modal" style="width:440px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-dept-title">Tambah Departemen</div>
+      <button class="modal-close" onclick="closeDeptModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="md-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Kode *</label>
+          <input type="text" id="md-kode" class="form-control" placeholder="COM" style="text-transform:uppercase">
+        </div>
+        <div class="form-group">
+          <label>Warna</label>
+          <input type="color" id="md-warna" class="form-control" value="#1B3A6B" style="height:40px;padding:2px">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Nama Departemen *</label>
+          <input type="text" id="md-nama" class="form-control" placeholder="Nama lengkap departemen">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Deskripsi</label>
+          <input type="text" id="md-deskripsi" class="form-control" placeholder="Keterangan departemen">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Urutan</label>
+          <input type="number" id="md-urutan" class="form-control" value="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="md-aktif" class="form-control">
+            <option value="1">Aktif</option>
+            <option value="0">Nonaktif</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeDeptModal()">Batal</button>
+      <button class="btn btn-primary" id="btn-save-dept" onclick="submitDept()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Scripts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="assets/js/app.js"></script>
+
+<script>
+// Dashboard quick rekap juga isi tabel kecil
+const _origLoadDash = loadDashboard;
+loadDashboard = async function() {
+  await _origLoadDash();
+  // Load quick rekap table on dashboard
+  const res = await apiFetch(`${API}?rekap_area=1`);
+  const tb = document.getElementById('rekap-area-tbody-dash');
+  if (res.success && tb) {
+    tb.innerHTML = res.data.slice(0,6).map(r => {
+      const bar = Math.round(r.saving_pct||0);
+      return `<tr>
+        <td><strong>${r.area}</strong></td>
+        <td class="text-center">${r.kasus}</td>
+        <td class="text-right" style="color:var(--cm)">${fRp(r.cm_total)}</td>
+        <td class="text-right" style="color:var(--pdm)">${fRp(r.pdm_total)}</td>
+        <td class="text-right" style="color:var(--sav);font-weight:600">${fRp(r.saving)}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div style="flex:1;background:#eee;border-radius:3px;height:5px">
+              <div style="width:${bar}%;background:var(--pdm);border-radius:3px;height:5px"></div>
+            </div>
+            <small style="color:var(--pdm);font-weight:600;min-width:30px">${bar}%</small>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+};
+</script>
+</body>
+</html>
