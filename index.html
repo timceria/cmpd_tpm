@@ -42,6 +42,9 @@
       <div class="sb-item" data-page="motors" data-label="Data Motor" onclick="navigate('motors')">
         <span class="sb-icon">&#9881;</span><span class="sb-label">Data Motor</span>
       </div>
+      <div class="sb-item" data-page="perbaikan" data-label="Material Perbaikan" onclick="navigate('perbaikan')">
+        <span class="sb-icon">🔧</span><span class="sb-label">Material Perbaikan</span>
+      </div>
       <div class="sb-item" data-page="winding" data-label="Material Winding" onclick="navigate('winding')">
         <span class="sb-icon">&#10710;</span><span class="sb-label">Material Winding</span>
       </div>
@@ -232,6 +235,106 @@
                 <tr><td colspan="9" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PAGE: MATERIAL PERBAIKAN ───────────────────────── -->
+    <div id="page-perbaikan" class="page">
+
+      <!-- KPI row -->
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+        <div class="kpi-card blue">
+          <div class="kpi-label">Total Job</div>
+          <div class="kpi-value" id="prb-kpi-total">—</div>
+          <div class="kpi-sub">semua status</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Sedang Proses</div>
+          <div class="kpi-value" id="prb-kpi-proses">—</div>
+          <div class="kpi-sub">on progress</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Selesai</div>
+          <div class="kpi-value" id="prb-kpi-selesai">—</div>
+          <div class="kpi-sub">completed</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">Total Biaya</div>
+          <div class="kpi-value" id="prb-kpi-nilai">—</div>
+          <div class="kpi-sub">semua job</div>
+        </div>
+      </div>
+
+      <!-- Filter + action bar -->
+      <div class="filter-bar" style="margin-bottom:14px">
+        <select id="prb-filter-status" class="form-control" style="width:150px" onchange="loadPerbaikan()">
+          <option value="">Semua Status</option>
+          <option value="Draft">Draft</option>
+          <option value="Proses">Proses</option>
+          <option value="Selesai">Selesai</option>
+          <option value="Batal">Batal</option>
+        </select>
+        <select id="prb-filter-kondisi" class="form-control" style="width:160px" onchange="loadPerbaikan()">
+          <option value="">Semua Kondisi</option>
+          <option value="Bocor">Bocor</option>
+          <option value="Kasar">Kasar (Bearing)</option>
+          <option value="Bocor & Kasar">Bocor & Kasar</option>
+          <option value="Gearbox Bocor">Gearbox Bocor</option>
+          <option value="Gearbox Rusak">Gearbox Rusak</option>
+          <option value="Terbakar">Terbakar</option>
+          <option value="Tidak Aktif">Tidak Aktif</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+        <input type="text" id="prb-filter-search" class="form-control" style="width:220px"
+               placeholder="Cari no.job / motor / teknisi..." oninput="debouncePerbaikan()">
+        <button class="btn btn-primary" style="margin-left:auto" onclick="openPerbaikanModal()">➕ Job Baru</button>
+        <button class="btn btn-ghost" onclick="loadPerbaikan()">🔄 Refresh</button>
+      </div>
+
+      <!-- Tabel job list -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔧 Daftar Pekerjaan Material Perbaikan Motor</div>
+          <span id="prb-count" style="font-size:12px;color:var(--text-2)">—</span>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>No. Job</th><th>Motor</th><th>Kondisi</th>
+                <th class="text-right">Daya (kW)</th><th>Tgl Masuk</th>
+                <th>Teknisi</th><th class="text-center">Jml Item</th>
+                <th class="text-right">Total Biaya</th><th>Status</th><th>Aksi</th>
+              </tr></thead>
+              <tbody id="perbaikan-tbody">
+                <tr><td colspan="10" class="text-center" style="padding:32px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rekap per Kategori -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">
+          <div class="card-title">📊 Rekap Biaya per Kategori Item</div>
+        </div>
+        <div class="card-body" id="prb-rekap-body" style="padding:16px">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px" id="prb-rekap-grid">
+            <div style="text-align:center;padding:16px;border-radius:8px;border:1px solid var(--border)">
+              <div style="font-size:12px;color:var(--text-2)">Spare Part</div>
+              <div style="font-size:20px;font-weight:700;color:var(--cm)" id="prb-rek-sp">—</div>
+            </div>
+            <div style="text-align:center;padding:16px;border-radius:8px;border:1px solid var(--border)">
+              <div style="font-size:12px;color:var(--text-2)">Jasa</div>
+              <div style="font-size:20px;font-weight:700;color:var(--amber)" id="prb-rek-jasa">—</div>
+            </div>
+            <div style="text-align:center;padding:16px;border-radius:8px;border:1px solid var(--border)">
+              <div style="font-size:12px;color:var(--text-2)">Material</div>
+              <div style="font-size:20px;font-weight:700;color:var(--pdm)" id="prb-rek-mat">—</div>
+            </div>
           </div>
         </div>
       </div>
@@ -533,6 +636,7 @@
         <button class="stab"        data-tab="tipe"      onclick="switchTab('tipe')">🔩 Tipe Mesin</button>
         <button class="stab"        data-tab="kerusakan" onclick="switchTab('kerusakan')">⚠️ Jenis Kerusakan &amp; Biaya</button>
         <button class="stab"        data-tab="material"  onclick="switchTab('material')">🧵 Material Winding</button>
+        <button class="stab"        data-tab="mat_motor" onclick="switchTab('mat_motor')">⚙️ Material Motor</button>
       </div>
 
       <!-- ── TAB: AREA ── -->
@@ -641,6 +745,38 @@
                 </tr></thead>
                 <tbody id="material-tbody">
                   <tr><td colspan="7" class="text-center" style="padding:28px"><span class="spinner"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB: MATERIAL MOTOR ── -->
+      <div id="stab-mat_motor" class="stab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">⚙️ Master Material Motor (Spare Part & Jasa)</div>
+            <button class="btn btn-primary btn-sm" onclick="openMatMotorModal()">➕ Tambah Material</button>
+          </div>
+          <div class="info-banner">
+            💡 Daftar spare part, jasa, dan material yang digunakan dalam pekerjaan perbaikan motor. Harga default dari sini akan muncul otomatis saat membuat job perbaikan baru.
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Nama Material / Spare Part / Jasa</th>
+                  <th>Satuan</th>
+                  <th>Kategori</th>
+                  <th class="text-right">Harga/Satuan (Rp)</th>
+                  <th>Keterangan</th>
+                  <th class="text-center">Status</th>
+                  <th class="text-center">Urutan</th>
+                  <th>Aksi</th>
+                </tr></thead>
+                <tbody id="mat-motor-tbody">
+                  <tr><td colspan="8" class="text-center" style="padding:28px"><span class="spinner"></span></td></tr>
                 </tbody>
               </table>
             </div>
@@ -1422,8 +1558,10 @@
       <!-- Info box -->
       <div class="ket-formula-box">
         <strong>Formula Biaya:</strong><br>
-        CM Total = (Base + kW × /kW) + (kW × Tarif × DT CM × 2.5) + (kW × Loss% × 20jam × 300hari × Rp1.600)<br>
-        PdM Total = (PdM Base + kW × PdM/kW) + (kW × Tarif × DT PdM × 2.5) + (Energy Loss × 20%)
+        <!-- CM Total = (Base + kW × /kW) + (kW × Tarif × DT CM × 2.5) + (kW × Loss% × 20jam × 300hari × Rp1.600)<br>
+        PdM Total = (PdM Base + kW × PdM/kW) + (kW × Tarif × DT PdM × 2.5) + (Energy Loss × 20%) -->
+        CM Total = (Biaya Perbaikan) + (kW × Tarif × DT CM × 2.5) + (kW × Loss% × 8jam × Tarif)<br>
+        PdM Total = (Biaya Predictive Maintenance) + (kW × Tarif × DT PdM × 2.5) + (Energy Loss × 20%)
       </div>
 
       <div class="form-row">
@@ -1462,6 +1600,7 @@
           <div class="form-hint">Biaya tetap per kejadian</div>
         </div>
         <div class="form-group">
+          <!-- <label>Biaya Perbaikan per kW (Rp)</label> -->
           <label>Biaya Perbaikan per kW (Rp)</label>
           <input type="number" id="fk-cm-perkw" class="form-control" value="0" min="0" oninput="calcPreviewKet()">
           <div class="form-hint">Biaya variabel × daya motor</div>
@@ -1494,7 +1633,8 @@
           <input type="number" id="fk-pdm-base" class="form-control" value="0" min="0" oninput="calcPreviewKet()">
         </div>
         <div class="form-group">
-          <label>Biaya Intervensi per kW (Rp)</label>
+          <!-- <label>Biaya Intervensi per kW (Rp)</label> -->
+          <label>Biaya Intervensi (Rp)</label>
           <input type="number" id="fk-pdm-perkw" class="form-control" value="0" min="0" oninput="calcPreviewKet()">
         </div>
       </div>
@@ -1969,6 +2109,187 @@
   </div>
 </div>
 
+
+<!-- ══ MODAL: JOB PERBAIKAN ══════════════════════════════════ -->
+<div class="modal-overlay" id="modal-perbaikan" onclick="if(event.target===this)closePerbaikanModal()">
+  <div class="modal" style="width:860px;max-width:97vw">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-perbaikan-title">Job Perbaikan Baru</div>
+      <button class="modal-close" onclick="closePerbaikanModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:16px 20px">
+
+      <!-- Header info job -->
+      <div class="form-row">
+        <div class="form-group">
+          <label>No. Job *</label>
+          <input type="text" id="prbf-nojob" class="form-control" placeholder="PRB-2026-001">
+        </div>
+        <div class="form-group">
+          <label>Tgl Masuk *</label>
+          <input type="date" id="prbf-tgl" class="form-control">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nama / ID Motor</label>
+          <input type="text" id="prbf-motor" class="form-control" placeholder="Contoh: 124.1 / HAMMER MILL B">
+        </div>
+        <div class="form-group">
+          <label>Kondisi Kerusakan</label>
+          <select id="prbf-kondisi" class="form-control">
+            <option value="">— Pilih Kondisi —</option>
+            <option value="Bocor">Bocor (Seal/Oli)</option>
+            <option value="Kasar">Kasar (Bearing/Getaran)</option>
+            <option value="Bocor & Kasar">Bocor & Kasar</option>
+            <option value="Gearbox Bocor">Gearbox Bocor</option>
+            <option value="Gearbox Rusak">Gearbox Rusak</option>
+            <option value="Terbakar">Terbakar</option>
+            <option value="Tidak Aktif">Tidak Aktif</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:0 0 120px">
+          <label>Daya (kW)</label>
+          <input type="number" id="prbf-kw" class="form-control" placeholder="0.00" step="0.1" min="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Teknisi</label>
+          <input type="text" id="prbf-teknisi" class="form-control" placeholder="Nama teknisi">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="prbf-status" class="form-control">
+            <option value="Draft">Draft</option>
+            <option value="Proses">Proses</option>
+            <option value="Selesai">Selesai</option>
+            <option value="Batal">Batal</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tgl Selesai</label>
+          <input type="date" id="prbf-tgl-selesai" class="form-control">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Keterangan</label>
+          <input type="text" id="prbf-ket" class="form-control" placeholder="Keterangan pekerjaan...">
+        </div>
+      </div>
+
+      <!-- Tabel item perbaikan -->
+      <div style="display:flex;align-items:center;gap:8px;margin:12px 0 8px">
+        <span style="font-size:13px;font-weight:600;color:var(--navy)">🔩 Daftar Spare Part / Jasa / Material</span>
+        <button class="btn btn-success btn-sm" onclick="addPerbaikanRow()">+ Tambah Baris</button>
+        <span style="margin-left:auto;font-size:12px;color:var(--text-2)">Harga dari master material motor</span>
+      </div>
+
+      <div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px">
+        <table id="perbaikan-item-table" style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead>
+            <tr style="background:#F8FAFC">
+              <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);width:30px">#</th>
+              <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)">Nama Spare Part / Jasa / Material</th>
+              <th style="padding:8px 10px;text-align:center;border-bottom:1px solid var(--border);width:80px">Kategori</th>
+              <th style="padding:8px 10px;text-align:center;border-bottom:1px solid var(--border);width:75px">Qty</th>
+              <th style="padding:8px 10px;text-align:center;border-bottom:1px solid var(--border);width:70px">Satuan</th>
+              <th style="padding:8px 10px;text-align:right;border-bottom:1px solid var(--border);width:130px">Harga/Sat (Rp)</th>
+              <th style="padding:8px 10px;text-align:right;border-bottom:1px solid var(--border);width:130px">Subtotal (Rp)</th>
+              <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);width:150px">Keterangan</th>
+              <th style="padding:8px 10px;text-align:center;border-bottom:1px solid var(--border);width:40px"></th>
+            </tr>
+          </thead>
+          <tbody id="perbaikan-item-tbody"></tbody>
+          <tfoot>
+            <tr style="background:var(--surface-2);border-top:2px solid var(--border)">
+              <td colspan="6" style="padding:10px 12px;text-align:right;font-weight:600;font-size:13px;color:var(--text-2)">TOTAL</td>
+              <td id="perbaikan-grand-total" style="padding:10px 12px;text-align:right;font-weight:700;font-size:15px;color:var(--sav)">Rp 0</td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closePerbaikanModal()">Batal</button>
+      <button class="btn btn-primary" id="btn-save-perbaikan" onclick="submitPerbaikanJob()">💾 Simpan Job</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: MATERIAL MOTOR (Pengaturan) ════════════════════ -->
+<div class="modal-overlay" id="modal-mat-motor" onclick="if(event.target===this)closeMatMotorModal()">
+  <div class="modal" style="width:540px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-mat-motor-title">Tambah Material Motor</div>
+      <button class="modal-close" onclick="closeMatMotorModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nama Material / Spare Part / Jasa *</label>
+          <input type="text" id="fmm-nama" class="form-control" placeholder="Contoh: Bearing SKF 6205">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Kategori *</label>
+          <select id="fmm-kategori" class="form-control">
+            <option value="Spare Part">Spare Part</option>
+            <option value="Jasa">Jasa</option>
+            <option value="Material">Material</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Satuan *</label>
+          <select id="fmm-satuan" class="form-control">
+            <option value="pcs">pcs</option>
+            <option value="set">set</option>
+            <option value="kg">kg</option>
+            <option value="gr">gr</option>
+            <option value="ltr">liter</option>
+            <option value="mtr">meter</option>
+            <option value="lbr">lembar</option>
+            <option value="rol">rol</option>
+            <option value="orang">orang</option>
+            <option value="ls">ls (lump sum)</option>
+            <option value="unit">unit</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Harga per Satuan (Rp) *</label>
+          <input type="number" id="fmm-harga" class="form-control" value="0" min="0" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Urutan Tampil</label>
+          <input type="number" id="fmm-urutan" class="form-control" value="0" min="0">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Keterangan</label>
+          <input type="text" id="fmm-ket" class="form-control" placeholder="Spesifikasi / catatan penggunaan...">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group" style="flex-direction:row;align-items:center;gap:8px">
+          <input type="checkbox" id="fmm-aktif" checked style="width:16px;height:16px">
+          <label for="fmm-aktif" style="font-size:13px;cursor:pointer">Material aktif (tampil di pilihan job perbaikan)</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeMatMotorModal()">Batal</button>
+      <button class="btn btn-primary" id="btn-save-mat-motor" onclick="submitMatMotor()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
 
 <!-- Toast Container -->
 <div class="toast-container" id="toast-container"></div>

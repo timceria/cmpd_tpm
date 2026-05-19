@@ -100,7 +100,7 @@ function navigate(page) {
   if (nav) nav.classList.add('active');
   const titles = {
     dashboard:'Dashboard Ringkasan', motors:'Data Motor',
-    winding:'Material Winding Motor', jam_ops:'Jam Operasional Mesin',
+    perbaikan:'Material Perbaikan Motor', winding:'Material Winding Motor', jam_ops:'Jam Operasional Mesin',
     rekap_area:'Rekap per Area', rekap_kerusakan:'Rekap per Kerusakan',
     action_plan:'Action Plan PdM', settings:'Pengaturan',
     users:'Manajemen User', log:'Log Aktivitas',
@@ -132,6 +132,7 @@ function navigate(page) {
 async function loadPage(page) {
   if (page === 'dashboard')       await loadDashboardPage();
   if (page === 'motors')          await loadMotorsPage();
+  if (page === 'perbaikan')       await loadPerbaikanPage();
   if (page === 'winding')         await loadWindingPage();
   if (page === 'jam_ops')         await loadJamOpsPage();
   if (page === 'rekap_area')      await loadRekapArea();
@@ -380,7 +381,7 @@ async function updatePreview() {
   const ketData = state.refs.ketList?.find(k => k.nama === ket);
 
   // Konstanta (sama dengan config.php)
-  const TARIF = 1600, JAM = 20, HARI = 300, LOSS_MAP = {
+  const TARIF = 1600, JAM = 8, HARI = 1, LOSS_MAP = {
     'Bocor': 0.08, 'Kasar': 0.05, 'Bocor & Kasar': 0.08,
     'Bocor, Kasar': 0.08, 'Gearbox Rusak': 0.12, 'Gearbox Bcr': 0.12,
     'Terbakar': 1.0, 'Dilepas': 1.0, 'Stop': 1.0,
@@ -878,6 +879,7 @@ function switchTab(tab) {
   if (tab === 'tipe')      loadTipeTable();
   if (tab === 'kerusakan') loadKerusakanTable();
   if (tab === 'material')  loadMaterialTable();
+  if (tab === 'mat_motor') loadMatMotorTable();
 }
 
 async function loadPage_settings() {
@@ -1073,7 +1075,7 @@ function closeKerusakanModal() { document.getElementById('modal-kerusakan').clas
 function calcPreviewKet() {
   // Preview untuk motor contoh 10 kW
   const kw     = 10;
-  const TARIF  = 1600; const JAM = 20; const HARI = 300;
+  const TARIF  = 1600; const JAM = 8; const HARI = 1;
   const loss   = (parseFloat(document.getElementById('fk-loss').value)||0) / 100;
   const dtCm   = parseInt(document.getElementById('fk-dt-cm').value)||0;
   const dtPdm  = parseInt(document.getElementById('fk-dt-pdm').value)||0;
@@ -3682,4 +3684,391 @@ async function printTpmHc() {
       <div style="text-align:center;border-top:1px solid #ccc;padding-top:8px;font-size:11px">Kepala Departemen</div>
     </div>`;
   tpmOpenPrint('REKAMAN PERAWATAN DAN PERBAIKAN MESIN (HISTORY CARD)', html);
+}
+
+// ════════════════════════════════════════════════════════════════
+// MATERIAL PERBAIKAN MOTOR
+// ════════════════════════════════════════════════════════════════
+const PRBAPI  = 'api/material_perbaikan.php';
+const MMAAPI  = 'api/material_motor.php';
+let _perbaikanEditId  = null;
+let _matMotorMasters  = [];   // cache master material motor
+let _matMotorEditId   = null;
+let _perbaikanDebounce;
+
+async function loadPerbaikanPage() {
+  await Promise.all([loadPerbaikanSummary(), loadPerbaikan()]);
+}
+
+async function loadPerbaikanSummary() {
+  const res = await apiFetch(`${PRBAPI}?action=summary`);
+  if (!res.success) return;
+  const d = res.data;
+  document.getElementById('prb-kpi-total').textContent   = d.total_job   || 0;
+  document.getElementById('prb-kpi-proses').textContent  = d.on_progress || 0;
+  document.getElementById('prb-kpi-selesai').textContent = d.selesai     || 0;
+  document.getElementById('prb-kpi-nilai').textContent   = fRp(d.total_nilai || 0);
+  // Rekap grid
+  document.getElementById('prb-rek-sp').textContent   = fRp(d.total_sparepart || 0);
+  document.getElementById('prb-rek-jasa').textContent  = fRp(d.total_jasa     || 0);
+  document.getElementById('prb-rek-mat').textContent   = fRp(d.total_material || 0);
+}
+
+function debouncePerbaikan() {
+  clearTimeout(_perbaikanDebounce);
+  _perbaikanDebounce = setTimeout(loadPerbaikan, 350);
+}
+
+async function loadPerbaikan() {
+  const tbody   = document.getElementById('perbaikan-tbody');
+  const status  = document.getElementById('prb-filter-status')?.value  || '';
+  const kondisi = document.getElementById('prb-filter-kondisi')?.value || '';
+  const search  = document.getElementById('prb-filter-search')?.value  || '';
+  if (tbody) tbody.innerHTML = '<tr><td colspan="10" class="text-center" style="padding:24px"><span class="spinner"></span></td></tr>';
+
+  const q = new URLSearchParams({action:'jobs'});
+  if (status)  q.append('status',  status);
+  if (kondisi) q.append('kondisi', kondisi);
+  if (search)  q.append('search',  search);
+
+  const res = await apiFetch(`${PRBAPI}?${q}`);
+  if (!res.success) { if (tbody) tbody.innerHTML = `<tr><td colspan="10" class="text-center">Gagal load data</td></tr>`; return; }
+
+  const count = document.getElementById('prb-count');
+  if (count) count.textContent = `${res.data.length} job`;
+
+  if (!res.data.length) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="icon">🔧</div>Belum ada job perbaikan</div></td></tr>`;
+    return;
+  }
+
+  const statusBadge = s => {
+    const m = {Selesai:'badge-success',Proses:'badge-warning',Draft:'badge-secondary',Batal:'badge-danger'};
+    return `<span class="badge ${m[s]||'badge-secondary'}">${s}</span>`;
+  };
+  const kondisiBadge = k => {
+    const colors = {Bocor:'amber',Kasar:'blue','Bocor & Kasar':'purple',Terbakar:'red','Gearbox Rusak':'red','Tidak Aktif':'secondary'};
+    return k ? `<span class="badge pri-${colors[k]||'medium'}" style="font-size:10px">${k}</span>` : '—';
+  };
+
+  if (tbody) tbody.innerHTML = res.data.map(r => `
+    <tr>
+      <td><strong>${r.no_job}</strong></td>
+      <td>${r.nama_motor||'—'}</td>
+      <td>${kondisiBadge(r.kondisi)}</td>
+      <td class="text-right">${r.daya_kw ? r.daya_kw+' kW' : '—'}</td>
+      <td>${r.tgl_masuk||'—'}</td>
+      <td>${r.teknisi||'—'}</td>
+      <td class="text-center">${r.item_count||0}</td>
+      <td class="text-right" style="font-weight:600;color:var(--sav)">${fRp(r.total_biaya)}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="openPerbaikanModal(${r.id})" title="Edit">✏️</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--cm)" onclick="deletePerbaikanJob(${r.id},'${r.no_job}')" title="Hapus">🗑️</button>
+      </td>
+    </tr>`).join('');
+}
+
+async function openPerbaikanModal(editId = null) {
+  _perbaikanEditId = editId;
+
+  // Load master material motor (cache)
+  if (!_matMotorMasters.length) {
+    const rm = await apiFetch(`${MMAAPI}`);
+    if (rm.success) _matMotorMasters = rm.data.filter(m => m.aktif == 1);
+  }
+
+  document.getElementById('modal-perbaikan-title').textContent = editId ? 'Edit Job Perbaikan' : 'Job Perbaikan Baru';
+
+  if (!editId) {
+    // Auto-generate no job
+    const nj = await apiFetch(`${PRBAPI}?action=next_no`);
+    document.getElementById('prbf-nojob').value       = nj.data?.no_job || '';
+    document.getElementById('prbf-tgl').value         = new Date().toISOString().slice(0,10);
+    document.getElementById('prbf-motor').value       = '';
+    document.getElementById('prbf-kondisi').value     = '';
+    document.getElementById('prbf-kw').value          = '';
+    document.getElementById('prbf-teknisi').value     = '';
+    document.getElementById('prbf-status').value      = 'Draft';
+    document.getElementById('prbf-tgl-selesai').value = '';
+    document.getElementById('prbf-ket').value         = '';
+    document.getElementById('perbaikan-item-tbody').innerHTML = '';
+    updatePerbaikanTotal();
+  } else {
+    const res = await apiFetch(`${PRBAPI}?action=job&id=${editId}`);
+    if (!res.success) { toast('Gagal load data job','error'); return; }
+    const j = res.data;
+    document.getElementById('prbf-nojob').value       = j.no_job       || '';
+    document.getElementById('prbf-tgl').value         = j.tgl_masuk    || '';
+    document.getElementById('prbf-motor').value       = j.nama_motor   || '';
+    document.getElementById('prbf-kondisi').value     = j.kondisi      || '';
+    document.getElementById('prbf-kw').value          = j.daya_kw      || '';
+    document.getElementById('prbf-teknisi').value     = j.teknisi      || '';
+    document.getElementById('prbf-status').value      = j.status       || 'Draft';
+    document.getElementById('prbf-tgl-selesai').value = j.tgl_selesai  || '';
+    document.getElementById('prbf-ket').value         = j.keterangan   || '';
+    document.getElementById('perbaikan-item-tbody').innerHTML = '';
+    (j.items || []).forEach(it => addPerbaikanRow(it));
+    updatePerbaikanTotal();
+  }
+
+  document.getElementById('modal-perbaikan').classList.add('open');
+}
+
+function closePerbaikanModal() {
+  document.getElementById('modal-perbaikan').classList.remove('open');
+  _perbaikanEditId = null;
+}
+
+function addPerbaikanRow(existing = null) {
+  const tbody = document.getElementById('perbaikan-item-tbody');
+  const idx   = tbody.rows.length + 1;
+
+  // Build material select options
+  const opts = _matMotorMasters.map(m =>
+    `<option value="${m.id}" data-harga="${m.harga_satuan}" data-satuan="${m.satuan}" data-kat="${m.kategori}"
+     ${existing?.nama_item === m.nama ? 'selected' : ''}>${m.nama}</option>`
+  ).join('');
+
+  const harga   = existing?.harga_satuan || 0;
+  const qty     = existing?.qty     || 1;
+  const satuan  = existing?.satuan  || 'pcs';
+  const kat     = existing?.kategori|| 'Spare Part';
+  const ket     = existing?.keterangan || '';
+  const subtotal= Math.round(qty * harga);
+
+  const katOpts = ['Spare Part','Jasa','Material'].map(k =>
+    `<option value="${k}" ${k===kat?'selected':''}>${k}</option>`).join('');
+
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td style="padding:6px 8px;text-align:center;color:var(--text-2)">${idx}</td>
+    <td style="padding:4px 6px">
+      <div style="display:flex;gap:4px">
+        <select class="form-control prb-mat-sel" style="flex:1;font-size:12px" onchange="onPerbaikanMatChange(this)">
+          <option value="">— Pilih / Ketik —</option>
+          ${opts}
+        </select>
+        <input type="text" class="form-control prb-nama" style="flex:1;font-size:12px" placeholder="Nama item..."
+               value="${existing?.nama_item||''}">
+      </div>
+    </td>
+    <td style="padding:4px 6px">
+      <select class="form-control prb-kat" style="font-size:12px">${katOpts}</select>
+    </td>
+    <td style="padding:4px 6px">
+      <input type="number" class="form-control prb-qty text-right" style="font-size:12px"
+             value="${qty}" min="0.01" step="0.01" oninput="updatePerbaikanRow(this)">
+    </td>
+    <td style="padding:4px 6px">
+      <input type="text" class="form-control prb-sat" style="font-size:12px" value="${satuan}">
+    </td>
+    <td style="padding:4px 6px">
+      <input type="number" class="form-control prb-harga text-right" style="font-size:12px"
+             value="${harga}" min="0" oninput="updatePerbaikanRow(this)">
+    </td>
+    <td style="padding:6px 8px;text-align:right;font-weight:600;font-size:12px" class="prb-sub">${fRp(subtotal)}</td>
+    <td style="padding:4px 6px">
+      <input type="text" class="form-control prb-ket" style="font-size:12px" value="${ket}" placeholder="Keterangan...">
+    </td>
+    <td style="padding:4px 6px;text-align:center">
+      <button onclick="this.closest('tr').remove();updatePerbaikanTotal()"
+              style="border:none;background:none;cursor:pointer;color:var(--cm);font-size:15px">✕</button>
+    </td>`;
+  tbody.appendChild(tr);
+  updatePerbaikanTotal();
+}
+
+function onPerbaikanMatChange(sel) {
+  const opt = sel.selectedOptions[0];
+  if (!opt?.value) return;
+  const tr = sel.closest('tr');
+  const harga  = opt.dataset.harga  || 0;
+  const satuan = opt.dataset.satuan || 'pcs';
+  const kat    = opt.dataset.kat    || 'Spare Part';
+  tr.querySelector('.prb-nama').value  = opt.text;
+  tr.querySelector('.prb-harga').value = harga;
+  tr.querySelector('.prb-sat').value   = satuan;
+  const katSel = tr.querySelector('.prb-kat');
+  if (katSel) katSel.value = kat;
+  updatePerbaikanRow(tr.querySelector('.prb-qty'));
+}
+
+function updatePerbaikanRow(el) {
+  const tr  = el.closest('tr');
+  const qty   = parseFloat(tr.querySelector('.prb-qty')?.value)  || 0;
+  const harga = parseInt(tr.querySelector('.prb-harga')?.value)  || 0;
+  const sub   = Math.round(qty * harga);
+  const subEl = tr.querySelector('.prb-sub');
+  if (subEl) subEl.textContent = fRp(sub);
+  updatePerbaikanTotal();
+}
+
+function updatePerbaikanTotal() {
+  let total = 0;
+  document.querySelectorAll('#perbaikan-item-tbody tr').forEach(tr => {
+    const qty   = parseFloat(tr.querySelector('.prb-qty')?.value)  || 0;
+    const harga = parseInt(tr.querySelector('.prb-harga')?.value)   || 0;
+    total += Math.round(qty * harga);
+  });
+  const el = document.getElementById('perbaikan-grand-total');
+  if (el) el.textContent = fRp(total);
+}
+
+function getPerbaikanItems() {
+  const items = [];
+  document.querySelectorAll('#perbaikan-item-tbody tr').forEach(tr => {
+    const qty   = parseFloat(tr.querySelector('.prb-qty')?.value)  || 0;
+    if (qty <= 0) return;
+    const nama  = tr.querySelector('.prb-nama')?.value?.trim() || '';
+    const kat   = tr.querySelector('.prb-kat')?.value  || 'Spare Part';
+    const sat   = tr.querySelector('.prb-sat')?.value  || 'pcs';
+    const harga = parseInt(tr.querySelector('.prb-harga')?.value)   || 0;
+    const ket   = tr.querySelector('.prb-ket')?.value  || '';
+    const selId = tr.querySelector('.prb-mat-sel')?.value;
+    items.push({ nama_item:nama, kategori:kat, satuan:sat, qty, harga_satuan:harga, keterangan:ket });
+  });
+  return items;
+}
+
+async function submitPerbaikanJob() {
+  const noJob   = document.getElementById('prbf-nojob').value.trim();
+  const tglMsk  = document.getElementById('prbf-tgl').value;
+  if (!noJob || !tglMsk) { toast('No. Job dan Tanggal Masuk wajib diisi','error'); return; }
+
+  const payload = {
+    action:      'save_job',
+    no_job:      noJob,
+    nama_motor:  document.getElementById('prbf-motor').value.trim()    || null,
+    kondisi:     document.getElementById('prbf-kondisi').value         || null,
+    daya_kw:     document.getElementById('prbf-kw').value             || null,
+    tgl_masuk:   tglMsk,
+    tgl_selesai: document.getElementById('prbf-tgl-selesai').value     || null,
+    teknisi:     document.getElementById('prbf-teknisi').value.trim()  || null,
+    keterangan:  document.getElementById('prbf-ket').value.trim()     || null,
+    status:      document.getElementById('prbf-status').value,
+    items:       getPerbaikanItems(),
+  };
+  if (_perbaikanEditId) payload.id = _perbaikanEditId;
+
+  const btn = document.getElementById('btn-save-perbaikan');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Menyimpan...'; }
+
+  const res = await apiFetch(PRBAPI, { method:'POST', body: JSON.stringify(payload) });
+  if (btn) { btn.disabled = false; btn.textContent = '💾 Simpan Job'; }
+
+  if (res.success) {
+    toast(res.message, 'success');
+    closePerbaikanModal();
+    loadPerbaikanPage();
+  } else {
+    toast(res.message || 'Gagal menyimpan', 'error');
+  }
+}
+
+async function deletePerbaikanJob(id, noJob) {
+  if (!confirm(`Hapus job "${noJob}"? Semua item di dalamnya juga akan terhapus.`)) return;
+  const res = await apiFetch(`${PRBAPI}?action=job&id=${id}`, { method:'DELETE' });
+  if (res.success) { toast(res.message,'success'); loadPerbaikanPage(); }
+  else toast(res.message||'Gagal hapus','error');
+}
+
+// ════════════════════════════════════════════════════════════════
+// MASTER MATERIAL MOTOR (Pengaturan → Tab Material Motor)
+// ════════════════════════════════════════════════════════════════
+
+async function loadMatMotorTable() {
+  const tbody = document.getElementById('mat-motor-tbody');
+  if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="padding:20px"><span class="spinner"></span></td></tr>';
+  const res = await apiFetch(MMAAPI);
+  if (!res.success) return;
+
+  const katBadge = k => {
+    const col = {' Spare Part':'blue', 'Jasa':'amber', 'Material':'green'};
+    return `<span class="badge pri-${col[k]||'medium'}" style="font-size:10px">${k}</span>`;
+  };
+
+  if (tbody) tbody.innerHTML = res.data.length
+    ? res.data.map(r => `
+      <tr>
+        <td><strong>${r.nama}</strong></td>
+        <td>${r.satuan}</td>
+        <td>${katBadge(r.kategori)}</td>
+        <td class="text-right" style="font-weight:600">${fRp(r.harga_satuan)}</td>
+        <td style="font-size:12px;color:var(--text-2)">${r.keterangan||'—'}</td>
+        <td class="text-center">${r.aktif ? '<span class="badge badge-success">Aktif</span>' : '<span class="badge badge-secondary">Nonaktif</span>'}</td>
+        <td class="text-center">${r.urutan}</td>
+        <td>
+          <button class="btn btn-ghost btn-sm" onclick="openMatMotorModal(${r.id})">✏️ Edit</button>
+          <button class="btn btn-ghost btn-sm" style="color:var(--cm)" onclick="deleteMatMotor(${r.id},'${r.nama.replace(/'/g,"\\'")}')">🗑️</button>
+        </td>
+      </tr>`).join('')
+    : '<tr><td colspan="8" class="text-center" style="padding:20px">Belum ada master material motor</td></tr>';
+
+  // Refresh cache
+  _matMotorMasters = res.data.filter(m => m.aktif == 1);
+}
+
+async function openMatMotorModal(id = null) {
+  _matMotorEditId = id;
+  document.getElementById('modal-mat-motor-title').textContent = id ? 'Edit Material Motor' : 'Tambah Material Motor';
+
+  if (id) {
+    const res = await apiFetch(MMAAPI);
+    if (res.success) {
+      const r = res.data.find(m => m.id == id);
+      if (r) {
+        document.getElementById('fmm-nama').value     = r.nama;
+        document.getElementById('fmm-kategori').value = r.kategori;
+        document.getElementById('fmm-satuan').value   = r.satuan;
+        document.getElementById('fmm-harga').value    = r.harga_satuan;
+        document.getElementById('fmm-ket').value      = r.keterangan || '';
+        document.getElementById('fmm-urutan').value   = r.urutan;
+        document.getElementById('fmm-aktif').checked  = r.aktif == 1;
+      }
+    }
+  } else {
+    document.getElementById('fmm-nama').value     = '';
+    document.getElementById('fmm-kategori').value = 'Spare Part';
+    document.getElementById('fmm-satuan').value   = 'pcs';
+    document.getElementById('fmm-harga').value    = 0;
+    document.getElementById('fmm-ket').value      = '';
+    document.getElementById('fmm-urutan').value   = 0;
+    document.getElementById('fmm-aktif').checked  = true;
+  }
+  document.getElementById('modal-mat-motor').classList.add('open');
+}
+
+function closeMatMotorModal() {
+  document.getElementById('modal-mat-motor').classList.remove('open');
+}
+
+async function submitMatMotor() {
+  const nama = document.getElementById('fmm-nama').value.trim();
+  if (!nama) { toast('Nama material wajib diisi','error'); return; }
+  const payload = {
+    nama,
+    kategori:    document.getElementById('fmm-kategori').value,
+    satuan:      document.getElementById('fmm-satuan').value,
+    harga_satuan:parseInt(document.getElementById('fmm-harga').value)||0,
+    keterangan:  document.getElementById('fmm-ket').value.trim()||null,
+    urutan:      parseInt(document.getElementById('fmm-urutan').value)||0,
+    aktif:       document.getElementById('fmm-aktif').checked ? 1 : 0,
+  };
+  const method = _matMotorEditId ? 'PUT' : 'POST';
+  const url    = _matMotorEditId ? `${MMAAPI}?id=${_matMotorEditId}` : MMAAPI;
+  const res = await apiFetch(url, { method, body: JSON.stringify(payload) });
+  if (res.success) {
+    toast(res.message,'success');
+    closeMatMotorModal();
+    loadMatMotorTable();
+    _matMotorMasters = []; // invalidate cache
+  } else toast(res.message||'Gagal simpan','error');
+}
+
+async function deleteMatMotor(id, nama) {
+  if (!confirm(`Hapus material "${nama}"?`)) return;
+  const res = await apiFetch(`${MMAAPI}?id=${id}`, { method:'DELETE' });
+  if (res.success) { toast(res.message,'success'); loadMatMotorTable(); _matMotorMasters=[]; }
+  else toast(res.message||'Gagal hapus','error');
 }

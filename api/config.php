@@ -47,8 +47,8 @@ define('DB_CHARSET', 'utf8mb4');
 
 // ── Konstanta Perhitungan ─────────────────────────────────────
 define('TARIF_LISTRIK', 1600);
-define('JAM_OPERASI',   20);
-define('HARI_KERJA',    300);
+define('JAM_OPERASI',   8);
+define('HARI_KERJA',    1);
 define('FAKTOR_DT',     2.5);
 define('FAKTOR_PDM_EL', 0.2);
 
@@ -126,6 +126,8 @@ function hitungBiaya(float $kw, string $ket, PDO $db): array {
     $cm_dt      = (int)round($kw * TARIF_LISTRIK * (int)$k['downtime_cm_jam']  * FAKTOR_DT);
     $pdm_dt     = (int)round($kw * TARIF_LISTRIK * (int)$k['downtime_pdm_jam'] * FAKTOR_DT);
     $el_loss    = (int)round($kw * (float)$k['loss_efisiensi'] * JAM_OPERASI * HARI_KERJA * TARIF_LISTRIK);
+    // $el_loss    = (int)round($kw * (float)$k['loss_efisiensi'] * JAM_OPERASI * TARIF_LISTRIK);
+    
     $cm_total   = $cm_repair  + $cm_dt  + $el_loss;
     $pdm_total  = $pdm_repair + $pdm_dt + (int)round($el_loss * FAKTOR_PDM_EL);
     $saving     = $cm_total - $pdm_total;
