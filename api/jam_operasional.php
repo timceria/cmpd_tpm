@@ -64,15 +64,22 @@ if ($method === 'GET') {
         $deptId = getDeptId();
         if ($deptId) { $where[] = 'dept_id=?'; $params[] = $deptId; }
         if (!empty($_GET['area']))   { $where[] = 'area=?';    $params[] = $_GET['area']; }
-        if (!empty($_GET['ket']))    { $where[] = 'ket=?';     $params[] = $_GET['ket']; }
         if (!empty($_GET['search'])) {
             $where[] = '(id_motor LIKE ? OR area LIKE ? OR tipe_mesin LIKE ?)';
             $s = '%'.$_GET['search'].'%';
             $params[] = $s; $params[] = $s; $params[] = $s;
         }
-        $sql = "SELECT * FROM v_jam_operasional"
-             . ($where ? ' WHERE '.implode(' AND ',$where) : '')
-             . " ORDER BY area, id_motor";
+        // Filter ket pakai subquery — 'ket' adalah computed column di view,
+        // tidak bisa di-filter WHERE langsung di semua versi MySQL
+        $ketFilter = '';
+        if (!empty($_GET['ket'])) {
+            $ketFilter = ' AND ket = ?';
+            $params[] = $_GET['ket'];
+        }
+        $whereClause = $where ? 'WHERE '.implode(' AND ',$where) : '';
+        $sql = "SELECT * FROM (SELECT * FROM v_jam_operasional $whereClause) sub
+                WHERE 1=1 $ketFilter
+                ORDER BY area, id_motor";
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
         jsonResponse(true, $stmt->fetchAll());
@@ -80,22 +87,25 @@ if ($method === 'GET') {
 
     // Rekap per area
     if ($action === 'rekap_area') {
-        $deptId2 = getDeptId(); 
+        $deptId2 = getDeptId();
         $where2 = ['1=1']; $params2 = [];
         if ($deptId2) { $where2[] = 'dept_id=?'; $params2[] = $deptId2; }
         if (!empty($_GET['area'])) { $where2[] = 'area=?'; $params2[] = $_GET['area']; }
-        if (!empty($_GET['ket']))  { $where2[] = 'ket=?';  $params2[] = $_GET['ket']; }
+        // Catatan: filter ket TIDAK diterapkan ke WHERE luar di rekap_area
+        // karena rekap per-area harus tetap menampilkan SEMUA motor di area tsb
+        // dengan breakdown Over/On/Under per area (bukan filter exclude motor)
+        // Filter ket hanya mempengaruhi highlight kolom mana yang ditonjolkan di frontend
         $whereSql2 = implode(' AND ', $where2);
         $stmt2 = $db->prepare("
             SELECT area,
-              COUNT(*)                        total_motor,
-              SUM(CASE WHEN sedang_nyala>0 THEN 1 ELSE 0 END) nyala,
-              ROUND(AVG(operasional_jam),1)   avg_jam,
-              ROUND(AVG(sch_jam),0)           avg_sch,
-              ROUND(AVG(deviasi),1)           avg_deviasi,
-              SUM(CASE WHEN ket='Over Target'  THEN 1 ELSE 0 END) over_t,
-              SUM(CASE WHEN ket='On Schedule'  THEN 1 ELSE 0 END) on_sch,
-              SUM(CASE WHEN ket='Under Target' THEN 1 ELSE 0 END) under_t
+              COUNT(*)                                              total_motor,
+              SUM(CASE WHEN sedang_nyala>0   THEN 1 ELSE 0 END)   nyala,
+              ROUND(AVG(operasional_jam),1)                        avg_jam,
+              ROUND(AVG(sch_jam),0)                                avg_sch,
+              ROUND(AVG(deviasi),1)                                avg_deviasi,
+              SUM(CASE WHEN ket='Over Target'  THEN 1 ELSE 0 END)  over_t,
+              SUM(CASE WHEN ket='On Schedule'  THEN 1 ELSE 0 END)  on_sch,
+              SUM(CASE WHEN ket='Under Target' THEN 1 ELSE 0 END)  under_t
             FROM v_jam_operasional
             WHERE $whereSql2
             GROUP BY area ORDER BY area

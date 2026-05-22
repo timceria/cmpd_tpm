@@ -1750,9 +1750,10 @@ async function loadJamAreaRekap() {
 
   const area = document.getElementById('jo-filter-area')?.value  || '';
   const ket  = document.getElementById('jo-filter-ket')?.value   || '';
+  // Rekap area hanya filter by area — ket dipakai untuk highlight kolom di frontend
+  // bukan filter WHERE agar semua breakdown Over/On/Under tetap tampil per area
   const params = new URLSearchParams({ action: 'rekap_area' });
   if (area) params.set('area', area);
-  if (ket)  params.set('ket', ket);
 
   tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="padding:20px"><span class="spinner"></span></td></tr>`;
   const res = await apiFetch(`${JAPI}?${params}`);
@@ -1764,6 +1765,11 @@ async function loadJamAreaRekap() {
     tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="padding:20px;color:var(--text-2)">Tidak ada data untuk filter ini</td></tr>`;
     return;
   }
+
+  // Highlight kolom sesuai filter ket yang aktif
+  const hlOver  = ket === 'Over Target'  ? 'background:var(--pdm-bg,#e8f8f0);font-weight:700' : '';
+  const hlOn    = ket === 'On Schedule'  ? 'background:var(--onsch-bg,#e8f4fd);font-weight:700' : '';
+  const hlUnder = ket === 'Under Target' ? 'background:var(--cm-bg,#fdf0f0);font-weight:700'   : '';
 
   tbody.innerHTML = res.data.map(r => `
     <tr>
@@ -1778,9 +1784,9 @@ async function loadJamAreaRekap() {
       <td class="text-right" style="color:${parseFloat(r.avg_deviasi||0)>=0?'var(--pdm)':'var(--cm)'}">
         ${parseFloat(r.avg_deviasi||0)>=0?'+':''}${parseFloat(r.avg_deviasi||0).toFixed(1)}
       </td>
-      <td class="text-center"><span class="badge badge-over">${r.over_t}</span></td>
-      <td class="text-center"><span class="badge badge-onsch">${r.on_sch}</span></td>
-      <td class="text-center"><span class="badge badge-under">${r.under_t}</span></td>
+      <td class="text-center" style="${hlOver}"><span class="badge badge-over">${r.over_t}</span></td>
+      <td class="text-center" style="${hlOn}"><span class="badge badge-onsch">${r.on_sch}</span></td>
+      <td class="text-center" style="${hlUnder}"><span class="badge badge-under">${r.under_t}</span></td>
     </tr>`).join('');
 }
 
