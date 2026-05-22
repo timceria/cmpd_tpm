@@ -1642,7 +1642,14 @@ async function loadJamOpsPage() {
 }
 
 async function loadJamSummary() {
-  const res = await apiFetch(`${JAPI}?action=summary`);
+  // Baca filter aktif — KPI card harus mencerminkan area/ket yang sedang dipilih
+  const area   = document.getElementById('jo-filter-area')?.value  || '';
+  const ket    = document.getElementById('jo-filter-ket')?.value   || '';
+  const params = new URLSearchParams({ action: 'summary' });
+  if (area) params.set('area', area);
+  if (ket)  params.set('ket',  ket);
+
+  const res = await apiFetch(`${JAPI}?${params}`);
   if (!res.success) return;
   const d = res.data;
   document.getElementById('jo-kpi-total').textContent = d.total_motor || 0;
@@ -1793,6 +1800,7 @@ function startJamAutoRefresh() {
     if (state.page === 'jam_ops') {
       loadJamSummary();
       loadJamOps();
+      loadJamAreaRekap();
     } else {
       clearInterval(_joAutoRefresh);
     }
@@ -3831,7 +3839,7 @@ function addPerbaikanRow(existing = null) {
   ).join('');
 
   const harga   = existing?.harga_satuan || 0;
-  const qty     = existing?.qty     || 0;
+  const qty     = existing?.qty     || 1;
   const satuan  = existing?.satuan  || 'pcs';
   const kat     = existing?.kategori|| 'Spare Part';
   const ket     = existing?.keterangan || '';
@@ -3858,7 +3866,7 @@ function addPerbaikanRow(existing = null) {
     </td>
     <td style="padding:4px 6px">
       <input type="number" class="form-control prb-qty text-right" style="font-size:12px"
-             value="${qty}" min="0.1" step="0.1" oninput="updatePerbaikanRow(this)">
+             value="${qty}" min="0.01" step="0.01" oninput="updatePerbaikanRow(this)">
     </td>
     <td style="padding:4px 6px">
       <input type="text" class="form-control prb-sat" style="font-size:12px" value="${satuan}">

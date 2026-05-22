@@ -35,19 +35,26 @@ if ($method === 'GET') {
 
     // KPI Summary
     if ($action === 'summary') {
-        $deptId = getDeptId();
-        $where  = $deptId ? "WHERE dept_id=$deptId" : "";
-        $row = $db->query("
+        $deptId  = getDeptId();
+        $where   = ['1=1']; $params = [];
+        if ($deptId)               { $where[] = 'dept_id=?'; $params[] = $deptId; }
+        if (!empty($_GET['area'])) { $where[] = 'area=?';    $params[] = $_GET['area']; }
+        if (!empty($_GET['ket']))  { $where[] = 'ket=?';     $params[] = $_GET['ket']; }
+        $whereSql = implode(' AND ', $where);
+        $stmt = $db->prepare("
             SELECT
-              COUNT(*)  total_motor,
-              SUM(CASE WHEN ket='Over Target'   THEN 1 ELSE 0 END) over_target,
-              SUM(CASE WHEN ket='On Schedule'   THEN 1 ELSE 0 END) on_schedule,
-              SUM(CASE WHEN ket='Under Target'  THEN 1 ELSE 0 END) under_target,
-              SUM(CASE WHEN sedang_nyala > 0    THEN 1 ELSE 0 END) sedang_nyala,
-              ROUND(AVG(operasional_jam),1)      avg_jam,
-              ROUND(AVG(deviasi),1)              avg_deviasi
-            FROM v_jam_operasional $where
-        ")->fetch();
+              COUNT(*)                                               total_motor,
+              SUM(CASE WHEN ket='Over Target'   THEN 1 ELSE 0 END)  over_target,
+              SUM(CASE WHEN ket='On Schedule'   THEN 1 ELSE 0 END)  on_schedule,
+              SUM(CASE WHEN ket='Under Target'  THEN 1 ELSE 0 END)  under_target,
+              SUM(CASE WHEN sedang_nyala > 0    THEN 1 ELSE 0 END)  sedang_nyala,
+              ROUND(AVG(operasional_jam),1)                         avg_jam,
+              ROUND(AVG(deviasi),1)                                 avg_deviasi
+            FROM v_jam_operasional
+            WHERE $whereSql
+        ");
+        $stmt->execute($params);
+        $row = $stmt->fetch();
         jsonResponse(true, $row);
     }
 
