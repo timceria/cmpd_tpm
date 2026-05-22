@@ -36,11 +36,17 @@ if ($method === 'GET') {
     // KPI Summary
     if ($action === 'summary') {
         $deptId  = getDeptId();
+        // Filter area/dept_id di WHERE luar (kolom real)
         $where   = ['1=1']; $params = [];
         if ($deptId)               { $where[] = 'dept_id=?'; $params[] = $deptId; }
         if (!empty($_GET['area'])) { $where[] = 'area=?';    $params[] = $_GET['area']; }
-        if (!empty($_GET['ket']))  { $where[] = 'ket=?';     $params[] = $_GET['ket']; }
-        $whereSql = implode(' AND ', $where);
+        $whereClause = implode(' AND ', $where);
+        // Filter ket pakai subquery — 'ket' computed column, tidak bisa WHERE langsung
+        $ketFilter = '';
+        if (!empty($_GET['ket'])) {
+            $ketFilter = 'AND ket = ?';
+            $params[] = $_GET['ket'];
+        }
         $stmt = $db->prepare("
             SELECT
               COUNT(*)                                               total_motor,
@@ -50,8 +56,10 @@ if ($method === 'GET') {
               SUM(CASE WHEN sedang_nyala > 0    THEN 1 ELSE 0 END)  sedang_nyala,
               ROUND(AVG(operasional_jam),1)                         avg_jam,
               ROUND(AVG(deviasi),1)                                 avg_deviasi
-            FROM v_jam_operasional
-            WHERE $whereSql
+            FROM (
+                SELECT * FROM v_jam_operasional WHERE $whereClause
+            ) sub
+            WHERE 1=1 $ketFilter
         ");
         $stmt->execute($params);
         $row = $stmt->fetch();
