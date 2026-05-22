@@ -3831,7 +3831,7 @@ function addPerbaikanRow(existing = null) {
   ).join('');
 
   const harga   = existing?.harga_satuan || 0;
-  const qty     = existing?.qty     || 1;
+  const qty     = existing?.qty     || 0;
   const satuan  = existing?.satuan  || 'pcs';
   const kat     = existing?.kategori|| 'Spare Part';
   const ket     = existing?.keterangan || '';
@@ -3858,7 +3858,7 @@ function addPerbaikanRow(existing = null) {
     </td>
     <td style="padding:4px 6px">
       <input type="number" class="form-control prb-qty text-right" style="font-size:12px"
-             value="${qty}" min="0.01" step="0.01" oninput="updatePerbaikanRow(this)">
+             value="${qty}" min="0.1" step="0.1" oninput="updatePerbaikanRow(this)">
     </td>
     <td style="padding:4px 6px">
       <input type="text" class="form-control prb-sat" style="font-size:12px" value="${satuan}">

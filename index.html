@@ -45,6 +45,12 @@
       <div class="sb-item" data-page="perbaikan" data-label="Material Perbaikan" onclick="navigate('perbaikan')">
         <span class="sb-icon">🔧</span><span class="sb-label">Material Perbaikan</span>
       </div>
+
+      <!-- baru rutin -->
+      <div class="sb-item" data-page="rutin" data-label="Material Rutin" onclick="navigate('rutin')">
+        <span class="sb-icon">⌚</span><span class="sb-label">Material Rutin</span>
+      </div>
+
       <div class="sb-item" data-page="winding" data-label="Material Winding" onclick="navigate('winding')">
         <span class="sb-icon">&#10710;</span><span class="sb-label">Material Winding</span>
       </div>
@@ -339,6 +345,35 @@
         </div>
       </div>
     </div>
+
+    <!-- ─── PAGE: MATERIAL RUTIN ───────────────────────── -->
+    <div id="page-perbaikan" class="page">
+
+      <!-- KPI row -->
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+        <div class="kpi-card blue">
+          <div class="kpi-label">Total Job</div>
+          <div class="kpi-value" id="prb-kpi-total">—</div>
+          <div class="kpi-sub">semua status</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Sedang Proses</div>
+          <div class="kpi-value" id="prb-kpi-proses">—</div>
+          <div class="kpi-sub">on progress</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Selesai</div>
+          <div class="kpi-value" id="prb-kpi-selesai">—</div>
+          <div class="kpi-sub">completed</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">Total Biaya</div>
+          <div class="kpi-value" id="prb-kpi-nilai">—</div>
+          <div class="kpi-sub">semua job</div>
+        </div>
+      </div>
+    </div>
+      
 
     <!-- ─── PAGE: MATERIAL WINDING ─────────────────────────── -->
     <div id="page-winding" class="page">
@@ -2112,7 +2147,7 @@
 
 <!-- ══ MODAL: JOB PERBAIKAN ══════════════════════════════════ -->
 <div class="modal-overlay" id="modal-perbaikan" onclick="if(event.target===this)closePerbaikanModal()">
-  <div class="modal" style="width:860px;max-width:97vw">
+  <div class="modal" style="width:900px;max-width:97vw">
     <div class="modal-header">
       <div class="modal-title" id="modal-perbaikan-title">Job Perbaikan Baru</div>
       <button class="modal-close" onclick="closePerbaikanModal()">✕</button>
@@ -2194,7 +2229,7 @@
               <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);width:30px">#</th>
               <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)">Nama Spare Part / Jasa / Material</th>
               <th style="padding:8px 10px;text-align:center;border-bottom:1px solid var(--border);width:80px">Kategori</th>
-              <th style="padding:8px 10px;text-align:center;border-bottom:1px solid var(--border);width:75px">Qty</th>
+              <th style="padding:8px 10px;text-align:center;border-bottom:1px solid var(--border);width:80px">Qty</th>
               <th style="padding:8px 10px;text-align:center;border-bottom:1px solid var(--border);width:70px">Satuan</th>
               <th style="padding:8px 10px;text-align:right;border-bottom:1px solid var(--border);width:130px">Harga/Sat (Rp)</th>
               <th style="padding:8px 10px;text-align:right;border-bottom:1px solid var(--border);width:130px">Subtotal (Rp)</th>
